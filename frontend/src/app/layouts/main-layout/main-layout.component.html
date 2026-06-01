@@ -1,0 +1,36 @@
+<div class="layout-wrapper">
+  <p-sidebar [(visible)]="sidebarVisible" [modal]="false" styleClass="w-16rem">
+    <ng-template pTemplate="header">
+      <div class="logo">
+        <i class="pi pi-shopping-bag"></i>
+        <span>Diamelle</span>
+      </div>
+    </ng-template>
+    
+    <nav class="nav-menu">
+      <a *ngFor="let item of visibleNavItems" 
+         [routerLink]="item.route"
+         class="nav-item"
+         [class.active]="isActive(item.route)"
+         pRipple>
+        <i [class]="item.icon"></i>
+        <span>{{ item.label }}</span>
+      </a>
+    </nav>
+  </p-sidebar>
+
+  <div class="layout-main">
+    <div class="topbar">
+      <button pButton icon="pi pi-bars" (click)="sidebarVisible = !sidebarVisible" class="p-button-text p-button-plain"></button>
+      <span class="page-title"></span>
+      <div class="user-section">
+        <p-menu #menu [model]="userMenuItems" [popup]="true"></p-menu>
+        <p-button icon="pi pi-user" [text]="true" (onClick)="menu.toggle($event)" styleClass="p-button-text"></p-button>
+      </div>
+    </div>
+
+    <div class="content">
+      <router-outlet></router-outlet>
+    </div>
+  </div>
+</div>

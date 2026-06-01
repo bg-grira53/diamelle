@@ -1,0 +1,755 @@
+<p-toast position="top-right"></p-toast>
+
+<div class="page-container">
+
+  <!-- ── Header ── -->
+  <div class="page-header">
+    <div>
+      <h1>Inventaire &amp; Attribution</h1>
+      <span class="page-subtitle">Gestion du stock et des attributions aux artisans</span>
+    </div>
+    <div class="header-actions">
+      <button pButton label="Récupérer" icon="pi pi-undo"
+        class="p-button-warning p-button-outlined"
+        [disabled]="loading"
+        (click)="openRetrieve()">
+      </button>
+      <button pButton label="Attribuer" icon="pi pi-plus"
+        [disabled]="loading"
+        (click)="openAssign()">
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Stock summary skeleton ── -->
+  <div class="stock-grid" *ngIf="loading">
+    <div class="stock-skeleton" *ngFor="let i of [1,2,3]">
+      <p-skeleton height="110px" borderRadius="12px"></p-skeleton>
+    </div>
+  </div>
+
+  <!-- ── Stock summary cards ── -->
+  <div class="stock-grid" *ngIf="!loading && adminStock">
+
+    <!-- Gold card -->
+    <div class="stock-card stock-card--gold">
+      <div class="stock-card__header">
+        <div class="stock-card__icon" style="background:var(--mat-gold-icon);color:#fff;">
+          <i class="pi pi-circle-fill"></i>
+        </div>
+        <div class="stock-card__meta">
+          <div class="stock-card__label">
+            <span class="mat-chip mat-chip--gold">Or 18K</span>
+          </div>
+          <div class="stock-card__value">{{ adminStock.gold.available | number:'1.2-2' }}<span class="stock-unit">g</span></div>
+        </div>
+        <div class="stock-card__badge" [class.badge-low]="goldUsedPercent() > 80">
+          {{ goldUsedPercent() }}% utilisé
+        </div>
+      </div>
+      <p-progressBar [value]="goldUsedPercent()" [showValue]="false"
+        styleClass="gold-bar" [style]="{height:'6px',marginTop:'0.75rem'}">
+      </p-progressBar>
+      <div class="stock-card__sub">
+        <span>Total: <strong>{{ adminStock.gold.totalMaterials | number:'1.2-2' }}g</strong></span>
+        <span>Attribué: <strong>{{ adminStock.gold.netAssigned | number:'1.2-2' }}g</strong></span>
+      </div>
+    </div>
+
+    <!-- Pierre entière card -->
+    <div class="stock-card stock-card--pierre" *ngIf="pierreAggregate">
+      <div class="stock-card__header">
+        <div class="stock-card__icon" style="background:var(--mat-pierre-icon);color:#fff;">
+          <i class="pi pi-gem"></i>
+        </div>
+        <div class="stock-card__meta">
+          <div class="stock-card__label">
+            <span class="mat-chip mat-chip--pierre">Pierre entière</span>
+            <span class="stone-count-pill">{{ pierreAggregate.count }}</span>
+          </div>
+          <div class="stock-card__value">{{ pierreAggregate.available | number:'1.2-2' }}<span class="stock-unit">ct</span></div>
+        </div>
+        <div class="stock-card__badge" [class.badge-low]="aggPercent(pierreAggregate) > 80">
+          {{ aggPercent(pierreAggregate) }}% utilisé
+        </div>
+      </div>
+      <p-progressBar [value]="aggPercent(pierreAggregate)" [showValue]="false"
+        styleClass="pierre-bar" [style]="{height:'6px',marginTop:'0.75rem'}">
+      </p-progressBar>
+      <div class="stock-card__sub">
+        <span>Total: <strong>{{ pierreAggregate.totalCarats | number:'1.2-2' }}ct</strong></span>
+        <span>Attribué: <strong>{{ pierreAggregate.netAssigned | number:'1.2-2' }}ct</strong></span>
+      </div>
+    </div>
+
+    <!-- Lot card -->
+    <div class="stock-card stock-card--lot" *ngIf="lotAggregate">
+      <div class="stock-card__header">
+        <div class="stock-card__icon" style="background:var(--mat-lot-icon);color:#fff;">
+          <i class="pi pi-th-large"></i>
+        </div>
+        <div class="stock-card__meta">
+          <div class="stock-card__label">
+            <span class="mat-chip mat-chip--lot">Lot</span>
+            <span class="stone-count-pill lot-pill">{{ lotAggregate.count }}</span>
+          </div>
+          <div class="stock-card__value">{{ lotAggregate.available | number:'1.2-2' }}<span class="stock-unit">ct</span></div>
+        </div>
+        <div class="stock-card__badge" [class.badge-low]="aggPercent(lotAggregate) > 80">
+          {{ aggPercent(lotAggregate) }}% utilisé
+        </div>
+      </div>
+      <p-progressBar [value]="aggPercent(lotAggregate)" [showValue]="false"
+        styleClass="lot-bar" [style]="{height:'6px',marginTop:'0.75rem'}">
+      </p-progressBar>
+      <div class="stock-card__sub">
+        <span>Total: <strong>{{ lotAggregate.totalCarats | number:'1.2-2' }}ct</strong></span>
+        <span>Attribué: <strong>{{ lotAggregate.netAssigned | number:'1.2-2' }}ct</strong></span>
+      </div>
+    </div>
+
+    <div class="stock-empty" *ngIf="!loading && adminStock && adminStock.stones.length === 0">
+      <i class="pi pi-gem"></i>
+      <span>Aucune pierre en stock</span>
+    </div>
+  </div>
+
+  <!-- ── Stone stock detail table ── -->
+  <div class="section" *ngIf="!loading && allStones.length > 0">
+    <div class="section-header">
+      <div class="section-title">Détail du stock pierres</div>
+    </div>
+
+    <div class="stone-stock-toolbar">
+      <div class="hist-search" style="max-width:320px;">
+        <i class="pi pi-search hist-search-icon"></i>
+        <input pInputText type="text"
+          placeholder="Rechercher code, désignation…"
+          [(ngModel)]="stockStoneSearch"
+          class="hist-search-input" />
+      </div>
+      <div class="picker-type-filter">
+        <button [class.active]="stockStoneTypeFilter === ''"      (click)="stockStoneTypeFilter = ''">Tous</button>
+        <button [class.active]="stockStoneTypeFilter === 'pierre'" (click)="stockStoneTypeFilter = 'pierre'">Pierre entière</button>
+        <button [class.active]="stockStoneTypeFilter === 'lot'"   (click)="stockStoneTypeFilter = 'lot'">Lot</button>
+      </div>
+      <span class="result-count">{{ filteredStockStones.length }} / {{ allStones.length }}</span>
+    </div>
+
+    <p-table
+      [value]="filteredStockStones"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 25, 50, 100]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first}–{last} sur {totalRecords}"
+      sortMode="single"
+      [defaultSortOrder]="-1"
+      styleClass="p-datatable-sm p-datatable-gridlines">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="code"             style="width:110px">Code <p-sortIcon field="code"/></th>
+          <th pSortableColumn="designation">Désignation <p-sortIcon field="designation"/></th>
+          <th pSortableColumn="stoneType"        style="width:110px">Type <p-sortIcon field="stoneType"/></th>
+          <th pSortableColumn="palier"           style="width:130px">Palier <p-sortIcon field="palier"/></th>
+          <th pSortableColumn="availableCarats"  style="width:100px;text-align:right">Total (ct) <p-sortIcon field="availableCarats"/></th>
+          <th pSortableColumn="assignedQuantity" style="width:110px;text-align:right">Attribué <p-sortIcon field="assignedQuantity"/></th>
+          <th pSortableColumn="remainingQuantity" style="width:110px;text-align:right">Restant <p-sortIcon field="remainingQuantity"/></th>
+          <th style="width:130px">Utilisation</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-stone>
+        <tr [class.row-depleted]="stone.remainingQuantity <= 0">
+          <td><strong>{{ stone.code }}</strong></td>
+          <td>{{ stone.designation }}</td>
+          <td>
+            <span [class]="'mat-chip mat-chip--' + (stone.stoneType === 'pierre' ? 'pierre' : 'lot')">
+              {{ stone.stoneType === 'pierre' ? 'Pierre' : 'Lot' }}
+            </span>
+          </td>
+          <td>
+            <span *ngIf="stone.stoneType === 'lot' && stone.palier" class="mat-chip mat-chip--lot" style="font-size:0.72rem;">
+              {{ getPalierLabel(stone.palier) }} ct
+            </span>
+            <span *ngIf="stone.stoneType !== 'lot' || !stone.palier" style="color:#9ca3af;">—</span>
+          </td>
+          <td class="num-cell">{{ stone.availableCarats | number:'1.2-2' }}</td>
+          <td class="num-cell" style="color:#d97706;font-weight:600;">{{ (stone.assignedQuantity || 0) | number:'1.2-2' }}</td>
+          <td class="num-cell" [class.qty-depleted]="stone.remainingQuantity <= 0">
+            {{ stone.remainingQuantity | number:'1.2-2' }}
+          </td>
+          <td>
+            <div class="usage-bar-wrap">
+              <div class="usage-bar-track">
+                <div class="usage-bar-fill"
+                  [style.width.%]="stone.availableCarats > 0 ? ((stone.assignedQuantity || 0) / stone.availableCarats * 100) : 0"
+                  [class.fill-high]="((stone.assignedQuantity || 0) / stone.availableCarats) > 0.8">
+                </div>
+              </div>
+              <span class="usage-pct">
+                {{ stone.availableCarats > 0 ? ((stone.assignedQuantity || 0) / stone.availableCarats * 100 | number:'1.0-0') : 0 }}%
+              </span>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="8" class="empty-cell">
+            <i class="pi pi-search" style="font-size:1.5rem;display:block;margin-bottom:.4rem;"></i>
+            Aucune pierre trouvée
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- ── Pending requests ── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">
+        Demandes en attente
+        <span class="pending-badge" *ngIf="pendingRequests.length > 0">{{ pendingRequests.length }}</span>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="skeleton-table">
+      <p-skeleton height="40px" styleClass="mb-2" *ngFor="let i of [1,2,3]"></p-skeleton>
+    </div>
+
+    <p-table *ngIf="!loading"
+      [value]="pendingRequests"
+      [paginator]="pendingRequests.length > 5"
+      [rows]="5"
+      styleClass="p-datatable-sm p-datatable-gridlines">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Utilisateur</th>
+          <th style="width:100px">Type</th>
+          <th style="width:120px;text-align:right">Quantité</th>
+          <th style="width:130px">Date</th>
+          <th style="width:100px;text-align:center">Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-req>
+        <tr>
+          <td>
+            <div style="font-weight:600;">{{ req.user?.firstName }} {{ req.user?.lastName }}</div>
+            <div style="font-size:0.78rem;color:#6b7280;">{{ req.user?.role }}</div>
+          </td>
+          <td>
+            <span class="mat-chip mat-chip--gold" *ngIf="req.type === 'gold'">Or</span>
+            <span [class]="'mat-chip mat-chip--' + (req.stoneType === 'pierre' ? 'pierre' : 'lot')" *ngIf="req.type !== 'gold'">Pierre</span>
+          </td>
+          <td style="text-align:right;font-weight:600;">
+            {{ req.quantity }} {{ req.type === 'gold' ? 'g' : 'ct' }}
+          </td>
+          <td style="color:#6b7280;font-size:0.82rem;">{{ req.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td style="text-align:center;white-space:nowrap;">
+            <button pButton icon="pi pi-check" class="p-button-text p-button-success p-button-sm"
+              pTooltip="Approuver" (click)="processRequest(req, true)"></button>
+            <button pButton icon="pi pi-times" class="p-button-text p-button-danger p-button-sm"
+              pTooltip="Rejeter" (click)="processRequest(req, false)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="5" class="empty-cell">
+            <i class="pi pi-check-circle" style="font-size:1.5rem;color:#16a34a;display:block;margin-bottom:.4rem;"></i>
+            Aucune demande en attente
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- ── History ── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Historique des attributions</div>
+    </div>
+
+    <!-- Filter toolbar -->
+    <div class="history-toolbar" *ngIf="!loading">
+      <div class="hist-search">
+        <i class="pi pi-search hist-search-icon"></i>
+        <input pInputText type="text"
+          placeholder="Rechercher utilisateur, code pierre…"
+          [(ngModel)]="historySearch"
+          class="hist-search-input" />
+      </div>
+
+      <div class="hist-filters">
+        <div class="filter-seg">
+          <button [class.active]="historyFilterType === ''"    (click)="historyFilterType = ''">Tout</button>
+          <button [class.active]="historyFilterType === 'gold'" (click)="historyFilterType = 'gold'">Or</button>
+          <button [class.active]="historyFilterType === 'stone'" (click)="historyFilterType = 'stone'">Pierre</button>
+        </div>
+        <div class="filter-seg">
+          <button [class.active]="historyFilterOp === ''"             (click)="historyFilterOp = ''">Toutes</button>
+          <button [class.active]="historyFilterOp === 'attribution'"  (click)="historyFilterOp = 'attribution'">▲ Attribution</button>
+          <button [class.active]="historyFilterOp === 'recuperation'" (click)="historyFilterOp = 'recuperation'">▼ Récupération</button>
+        </div>
+        <button pButton icon="pi pi-times" class="p-button-text p-button-sm p-button-secondary"
+          pTooltip="Réinitialiser filtres"
+          *ngIf="activeHistoryFilters > 0"
+          (click)="resetHistoryFilters()">
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="skeleton-table">
+      <p-skeleton height="40px" styleClass="mb-2" *ngFor="let i of [1,2,3,4,5]"></p-skeleton>
+    </div>
+
+    <p-table *ngIf="!loading"
+      [value]="filteredHistory"
+      [paginator]="true"
+      [rows]="15"
+      [rowsPerPageOptions]="[15, 25, 50, 100]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first}–{last} sur {totalRecords}"
+      sortMode="single"
+      styleClass="p-datatable-sm p-datatable-gridlines">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="assignedAt" style="width:140px">Date <p-sortIcon field="assignedAt"/></th>
+          <th style="width:90px;text-align:center">Opération</th>
+          <th pSortableColumn="user.firstName">Utilisateur <p-sortIcon field="user.firstName"/></th>
+          <th style="width:80px;text-align:center">Type</th>
+          <th>Pierre / Détail</th>
+          <th pSortableColumn="quantity" style="width:120px;text-align:right">Quantité <p-sortIcon field="quantity"/></th>
+          <th style="width:110px">Par</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-inv>
+        <tr [class.row-retrieval]="inv.quantity < 0">
+          <td style="color:#6b7280;font-size:0.82rem;white-space:nowrap;">
+            {{ inv.assignedAt | date:'dd/MM/yyyy' }}<br>
+            <span style="font-size:0.75rem;">{{ inv.assignedAt | date:'HH:mm' }}</span>
+          </td>
+          <td style="text-align:center;">
+            <span class="op-tag op-tag--attr" *ngIf="inv.quantity >= 0">▲</span>
+            <span class="op-tag op-tag--recv" *ngIf="inv.quantity < 0">▼</span>
+          </td>
+          <td>
+            <div style="font-weight:600;">{{ inv.user?.firstName }} {{ inv.user?.lastName }}</div>
+            <div style="font-size:0.75rem;color:#9ca3af;">{{ inv.user?.role }}</div>
+          </td>
+          <td style="text-align:center;">
+            <span class="mat-chip mat-chip--gold" *ngIf="inv.type === 'gold'">Or</span>
+            <span [class]="'mat-chip mat-chip--' + (inv.stoneType === 'pierre' ? 'pierre' : 'lot')" *ngIf="inv.type !== 'gold'">
+              {{ inv.stoneType === 'pierre' ? 'Pierre' : 'Lot' }}
+            </span>
+          </td>
+          <td>
+            <ng-container *ngIf="inv.type === 'stone'">
+              <strong>{{ inv.stone?.code || '—' }}</strong>
+              <span style="color:#6b7280;font-size:0.82rem;margin-left:0.4rem;">{{ inv.stone?.designation }}</span>
+              <div style="font-size:0.75rem;color:#9ca3af;margin-top:2px;">
+                {{ inv.stoneType === 'pierre' ? 'Pierre entière' : (inv.stoneType === 'lot' ? 'Lot' : '') }}
+                <span *ngIf="inv.palier"> · {{ getPalierLabel(inv.palier) }}ct</span>
+              </div>
+            </ng-container>
+            <span *ngIf="inv.type === 'gold'" style="color:#9ca3af;font-size:0.82rem;">—</span>
+          </td>
+          <td style="text-align:right;font-weight:700;"
+            [class.qty-attr]="inv.quantity >= 0"
+            [class.qty-recv]="inv.quantity < 0">
+            {{ (inv.quantity < 0 ? -inv.quantity : inv.quantity) | number:'1.2-2' }}
+            <span style="font-weight:400;font-size:0.8rem;">{{ inv.type === 'gold' ? 'g' : 'ct' }}</span>
+          </td>
+          <td style="font-size:0.82rem;color:#6b7280;">
+            {{ inv.assignedBy?.firstName || 'Système' }}
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7" class="empty-cell">
+            <i class="pi pi-inbox" style="font-size:1.5rem;display:block;margin-bottom:.4rem;"></i>
+            Aucune opération trouvée
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Assignment dialog                                                        -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<p-dialog header="Attribuer du stock" [(visible)]="displayDialog"
+  [modal]="true" [style]="{width:'660px'}" [draggable]="false" [closable]="!submitting">
+
+  <div class="dialog-body">
+
+    <!-- User -->
+    <div class="field">
+      <label>Artisan / Utilisateur *</label>
+      <p-select
+        [(ngModel)]="newAssignment.userId"
+        [options]="craftsmen"
+        optionLabel="fullName"
+        optionValue="id"
+        [filter]="true"
+        filterBy="fullName"
+        placeholder="Sélectionner un utilisateur…"
+        [showClear]="true"
+        styleClass="w-full">
+      </p-select>
+    </div>
+
+    <!-- Type toggle -->
+    <div class="field">
+      <label>Type de matière *</label>
+      <div class="type-toggle">
+        <button class="type-btn" [class.type-btn--active]="newAssignment.type === 'gold'"
+          (click)="newAssignment.type = 'gold'; onAssignTypeChange()">
+          <i class="pi pi-circle-fill"></i> Or (grammes)
+        </button>
+        <button class="type-btn" [class.type-btn--active]="newAssignment.type === 'stone'"
+          (click)="newAssignment.type = 'stone'; onAssignTypeChange()">
+          <i class="pi pi-gem"></i> Pierre (carats)
+        </button>
+      </div>
+    </div>
+
+    <!-- Gold quantity -->
+    <ng-container *ngIf="newAssignment.type === 'gold'">
+      <div class="field">
+        <label>Quantité (g, 18K) *</label>
+        <p-inputNumber
+          [(ngModel)]="newAssignment.quantity"
+          mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="3"
+          locale="fr-FR" [min]="0.001" [max]="goldAvailable"
+          suffix=" g" styleClass="w-full">
+        </p-inputNumber>
+        <div class="field-hint">
+          <i class="pi pi-info-circle"></i>
+          Disponible: <strong>{{ goldAvailable | number:'1.2-2' }}g</strong>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Stone picker -->
+    <ng-container *ngIf="newAssignment.type === 'stone'">
+      <div class="field">
+        <label>Pierre *</label>
+
+        <div *ngIf="!selectedAssignStone" class="stone-picker-trigger" (click)="openStonePicker('assign')">
+          <i class="pi pi-gem"></i>
+          <span>Cliquer pour choisir une pierre</span>
+          <span class="picker-count">{{ assignableStones.length }} disponible(s)</span>
+        </div>
+
+        <div *ngIf="selectedAssignStone" class="stone-selected-card">
+          <div class="stone-selected-info">
+            <div class="stone-code">{{ selectedAssignStone.code }}</div>
+            <div class="stone-name">{{ selectedAssignStone.designation }}</div>
+            <div class="stone-meta">
+              <span [class]="'mat-chip mat-chip--' + (selectedAssignStone.stoneType === 'pierre' ? 'pierre' : 'lot')">
+                {{ selectedAssignStone.stoneType === 'pierre' ? 'Pierre entière' : 'Lot' }}
+              </span>
+              <span *ngIf="selectedAssignStone.stoneType === 'lot'" class="mat-chip mat-chip--lot" style="font-size:0.7rem;">
+                {{ getPalierLabel(selectedAssignStone.palier) }} ct
+              </span>
+            </div>
+          </div>
+          <div class="stone-stats">
+            <div class="stone-stat">
+              <span class="stat-label">Total</span>
+              <span class="stat-val">{{ selectedAssignStone.availableCarats | number:'1.2-2' }} ct</span>
+            </div>
+            <div class="stone-stat">
+              <span class="stat-label">Attribué</span>
+              <span class="stat-val assigned">{{ (selectedAssignStone.assignedQuantity || 0) | number:'1.2-2' }} ct</span>
+            </div>
+            <div class="stone-stat">
+              <span class="stat-label">Restant</span>
+              <span class="stat-val remaining">{{ stoneRemaining(selectedAssignStone) | number:'1.2-2' }} ct</span>
+            </div>
+          </div>
+          <div class="stone-card-actions">
+            <button pButton icon="pi pi-refresh" label="Changer" class="p-button-text p-button-sm" (click)="openStonePicker('assign')"></button>
+            <button pButton icon="pi pi-times" class="p-button-text p-button-sm p-button-secondary" (click)="clearAssignStone()"></button>
+          </div>
+        </div>
+
+        <div class="field-hint danger" *ngIf="assignableStones.length === 0">
+          <i class="pi pi-exclamation-triangle"></i> Aucune pierre disponible en stock
+        </div>
+      </div>
+
+      <!-- Pierre: fixed quantity -->
+      <div class="field" *ngIf="selectedAssignStone?.stoneType === 'pierre'">
+        <label>Quantité attribuée</label>
+        <div class="readonly-value">
+          {{ newAssignment.quantity | number:'1.2-2' }} ct
+          <span class="readonly-note">Pierre entière — non modifiable</span>
+        </div>
+      </div>
+
+      <!-- Lot: editable quantity -->
+      <div class="field" *ngIf="selectedAssignStone?.stoneType === 'lot'">
+        <label>Quantité à attribuer (ct) *</label>
+        <p-inputNumber
+          [(ngModel)]="newAssignment.quantity"
+          mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="3"
+          locale="fr-FR" [min]="0.01" [max]="stoneRemaining(selectedAssignStone)"
+          suffix=" ct" styleClass="w-full">
+        </p-inputNumber>
+        <div class="field-hint">
+          <i class="pi pi-info-circle"></i>
+          Maximum: <strong>{{ stoneRemaining(selectedAssignStone) | number:'1.2-2' }}ct</strong>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Notes -->
+    <div class="field">
+      <label>Notes <span style="color:#9ca3af;font-weight:400;">(optionnel)</span></label>
+      <input pInputText [(ngModel)]="newAssignment.notes" class="w-full" placeholder="Remarques…" />
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" [disabled]="submitting" (click)="displayDialog = false"></button>
+    <button pButton label="Attribuer" icon="pi pi-check" [loading]="submitting" (click)="assign()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Retrieval dialog                                                         -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<p-dialog header="Récupérer du stock" [(visible)]="retrieveDialog"
+  [modal]="true" [style]="{width:'660px'}" [draggable]="false" [closable]="!submitting">
+
+  <div class="dialog-body">
+
+    <div class="field">
+      <label>Artisan / Utilisateur *</label>
+      <p-select
+        [(ngModel)]="newRetrieval.userId"
+        [options]="craftsmen"
+        optionLabel="fullName"
+        optionValue="id"
+        [filter]="true"
+        filterBy="fullName"
+        placeholder="Sélectionner un utilisateur…"
+        [showClear]="true"
+        styleClass="w-full">
+      </p-select>
+    </div>
+
+    <div class="field">
+      <label>Type de matière *</label>
+      <div class="type-toggle">
+        <button class="type-btn" [class.type-btn--active]="newRetrieval.type === 'gold'"
+          (click)="newRetrieval.type = 'gold'; onRetrieveTypeChange()">
+          <i class="pi pi-circle-fill"></i> Or (grammes)
+        </button>
+        <button class="type-btn" [class.type-btn--active]="newRetrieval.type === 'stone'"
+          (click)="newRetrieval.type = 'stone'; onRetrieveTypeChange()">
+          <i class="pi pi-gem"></i> Pierre (carats)
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="newRetrieval.type === 'gold'">
+      <div class="field">
+        <label>Quantité à récupérer (g, 18K) *</label>
+        <p-inputNumber
+          [(ngModel)]="newRetrieval.quantity"
+          mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="3"
+          locale="fr-FR" [min]="0.001"
+          suffix=" g" styleClass="w-full">
+        </p-inputNumber>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="newRetrieval.type === 'stone'">
+      <div class="field">
+        <label>Pierre *</label>
+
+        <div *ngIf="!selectedRetrieveStone" class="stone-picker-trigger" (click)="openStonePicker('retrieve')">
+          <i class="pi pi-gem"></i>
+          <span>Cliquer pour choisir une pierre</span>
+        </div>
+
+        <div *ngIf="selectedRetrieveStone" class="stone-selected-card retrieve-card">
+          <div class="stone-selected-info">
+            <div class="stone-code">{{ selectedRetrieveStone.code }}</div>
+            <div class="stone-name">{{ selectedRetrieveStone.designation }}</div>
+            <div class="stone-meta">
+              <span [class]="'mat-chip mat-chip--' + (selectedRetrieveStone.stoneType === 'pierre' ? 'pierre' : 'lot')">
+                {{ selectedRetrieveStone.stoneType === 'pierre' ? 'Pierre entière' : 'Lot' }}
+              </span>
+              <span *ngIf="selectedRetrieveStone.stoneType === 'lot'" class="mat-chip mat-chip--lot" style="font-size:0.7rem;">
+                {{ getPalierLabel(selectedRetrieveStone.palier) }} ct
+              </span>
+            </div>
+          </div>
+          <div class="stone-stats">
+            <div class="stone-stat">
+              <span class="stat-label">Attribué</span>
+              <span class="stat-val assigned">{{ (selectedRetrieveStone.assignedQuantity || 0) | number:'1.2-2' }} ct</span>
+            </div>
+          </div>
+          <div class="stone-card-actions">
+            <button pButton icon="pi pi-refresh" label="Changer" class="p-button-text p-button-sm" (click)="openStonePicker('retrieve')"></button>
+            <button pButton icon="pi pi-times" class="p-button-text p-button-sm p-button-secondary" (click)="clearRetrieveStone()"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" *ngIf="selectedRetrieveStone?.stoneType === 'pierre'">
+        <label>Quantité récupérée</label>
+        <div class="readonly-value retrieve">
+          {{ newRetrieval.quantity | number:'1.2-2' }} ct
+          <span class="readonly-note">Pierre entière</span>
+        </div>
+      </div>
+
+      <div class="field" *ngIf="selectedRetrieveStone?.stoneType === 'lot'">
+        <label>Quantité à récupérer (ct) *</label>
+        <p-inputNumber
+          [(ngModel)]="newRetrieval.quantity"
+          mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="3"
+          locale="fr-FR" [min]="0.01" [max]="selectedRetrieveStone.assignedQuantity || 0"
+          suffix=" ct" styleClass="w-full">
+        </p-inputNumber>
+        <div class="field-hint">
+          <i class="pi pi-info-circle"></i>
+          Maximum: <strong>{{ (selectedRetrieveStone.assignedQuantity || 0) | number:'1.2-2' }}ct</strong>
+        </div>
+      </div>
+    </ng-container>
+
+    <div class="field">
+      <label>Notes <span style="color:#9ca3af;font-weight:400;">(optionnel)</span></label>
+      <input pInputText [(ngModel)]="newRetrieval.notes" class="w-full" placeholder="Remarques…" />
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" [disabled]="submitting" (click)="retrieveDialog = false"></button>
+    <button pButton label="Récupérer" icon="pi pi-undo" class="p-button-warning"
+      [loading]="submitting" (click)="retrieve()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Stone picker dialog                                                      -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<p-dialog
+  [header]="stonePickerMode === 'assign' ? 'Choisir une pierre à attribuer' : 'Choisir une pierre à récupérer'"
+  [(visible)]="stonePickerVisible"
+  [modal]="true" [style]="{width:'820px'}"
+  [draggable]="false" [resizable]="false">
+
+  <div class="picker-toolbar">
+    <div class="picker-search">
+      <i class="pi pi-search picker-search-icon"></i>
+      <input pInputText type="text"
+        placeholder="Rechercher code, désignation, palier…"
+        [(ngModel)]="stonePickerSearch"
+        class="picker-search-input" />
+    </div>
+    <div class="picker-type-filter">
+      <button [class.active]="stonePickerTypeFilter === ''"      (click)="stonePickerTypeFilter = ''">Tous</button>
+      <button [class.active]="stonePickerTypeFilter === 'pierre'" (click)="stonePickerTypeFilter = 'pierre'">Pierre entière</button>
+      <button [class.active]="stonePickerTypeFilter === 'lot'"   (click)="stonePickerTypeFilter = 'lot'">Lot</button>
+    </div>
+  </div>
+
+  <p-table
+    [value]="pickerStones"
+    [paginator]="true" [rows]="10"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} / {totalRecords}"
+    sortMode="single"
+    styleClass="p-datatable-sm p-datatable-gridlines picker-table">
+
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="code" style="width:110px">Code <p-sortIcon field="code"/></th>
+        <th pSortableColumn="designation">Désignation <p-sortIcon field="designation"/></th>
+        <th pSortableColumn="stoneType" style="width:120px">Type <p-sortIcon field="stoneType"/></th>
+        <th pSortableColumn="palier" style="width:140px">Palier <p-sortIcon field="palier"/></th>
+        <th pSortableColumn="availableCarats" style="width:100px;text-align:right">Total <p-sortIcon field="availableCarats"/></th>
+        <th [pSortableColumn]="stonePickerMode === 'assign' ? 'remainingQuantity' : 'assignedQuantity'"
+            style="width:110px;text-align:right">
+          {{ stonePickerMode === 'assign' ? 'Restant' : 'Attribué' }}
+          <p-sortIcon [field]="stonePickerMode === 'assign' ? 'remainingQuantity' : 'assignedQuantity'"/>
+        </th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-stone>
+      <tr class="picker-row" (click)="selectStoneFromPicker(stone)">
+        <td><strong>{{ stone.code }}</strong></td>
+        <td>{{ stone.designation }}</td>
+        <td>
+          <span [class]="'mat-chip mat-chip--' + (stone.stoneType === 'pierre' ? 'pierre' : 'lot')">
+            {{ stone.stoneType === 'pierre' ? 'Pierre' : 'Lot' }}
+          </span>
+        </td>
+        <td>
+          <span *ngIf="stone.stoneType === 'lot' && stone.palier" class="mat-chip mat-chip--lot" style="font-size:0.72rem;">
+            {{ getPalierLabel(stone.palier) }} ct
+          </span>
+          <span *ngIf="stone.stoneType !== 'lot' || !stone.palier" style="color:#9ca3af;">—</span>
+        </td>
+        <td style="text-align:right;">{{ stone.availableCarats | number:'1.2-2' }} ct</td>
+        <td style="text-align:right;">
+          <strong *ngIf="stonePickerMode === 'assign'"
+            [style.color]="stoneRemaining(stone) <= 0 ? '#dc2626' : '#16a34a'">
+            {{ stoneRemaining(stone) | number:'1.2-2' }} ct
+          </strong>
+          <strong *ngIf="stonePickerMode === 'retrieve'" style="color:#d97706;">
+            {{ (stone.assignedQuantity || 0) | number:'1.2-2' }} ct
+          </strong>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="6" class="empty-cell">
+          <i class="pi pi-search" style="font-size:1.5rem;display:block;margin-bottom:.5rem;"></i>
+          Aucune pierre correspondante
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="stonePickerVisible = false"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- Reject dialog                                                            -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<p-dialog header="Rejeter la demande" [(visible)]="rejectDialog"
+  [modal]="true" [style]="{width:'380px'}" [draggable]="false">
+  <div class="field">
+    <label>Motif de rejet <span style="color:#9ca3af;font-weight:400;">(optionnel)</span></label>
+    <textarea pInputText [(ngModel)]="rejectReason" class="w-full" rows="3"
+      placeholder="Expliquer la raison du rejet…"></textarea>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="rejectDialog = false"></button>
+    <button pButton label="Confirmer le rejet" class="p-button-danger" (click)="confirmReject()"></button>
+  </ng-template>
+</p-dialog>

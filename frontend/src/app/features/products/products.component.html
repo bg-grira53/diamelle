@@ -1,0 +1,240 @@
+<p-toast></p-toast>
+
+<div class="page-container">
+  <div class="page-header">
+    <h1>Articles / Produits</h1>
+    <button pButton label="Nouvel article" icon="pi pi-plus" (click)="openNew()"></button>
+  </div>
+
+  <p-card>
+    <p-table 
+      [value]="products" 
+      [paginator]="true" 
+      [rows]="10" 
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} éléments"
+      styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Code</th>
+          <th>Désignation</th>
+          <th>Famille</th>
+          <th>Titre</th>
+          <th>Poids (g)</th>
+          <th>Poids 18K</th>
+          <th>Total</th>
+          <th>Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-product>
+        <tr>
+          <td><strong>{{ product.articleNumber }}</strong></td>
+          <td>{{ product.designation || product.name || '-' }}</td>
+          <td>{{ getFamilleLabel(product.famille || product.categoryId) }}</td>
+          <td>{{ product.titre || '-' }}</td>
+          <td>{{ product.poids || product.baseWeightGrams | number:'1.3-3' }}</td>
+          <td>{{ product.poids18K | number:'1.3-3' }}</td>
+          <td>{{ product.total || product.calculatedCost | number:'1.2-2' }} TND</td>
+          <td>
+            <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="editProduct(product)"></button>
+            <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteProduct(product.id)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="8" class="text-center">Aucun article</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</div>
+
+<p-dialog 
+  header="{{ editMode ? 'Modifier' : 'Nouvel' }} article" 
+  [(visible)]="displayDialog" 
+  [modal]="true" 
+  [style]="{width: '700px'}"
+  [draggable]="false"
+  [resizable]="false">
+  
+  <form [formGroup]="productForm" class="product-form">
+    <div class="form-section">
+      <h3>Images</h3>
+      <app-file-upload
+        [multiple]="true"
+        accept="image/*"
+        [maxSizeMB]="5"
+        [maxFiles]="10"
+        (filesChange)="onFilesChange($event)">
+      </app-file-upload>
+    </div>
+    
+    <div class="form-section">
+      <h3>Informations</h3>
+      
+      <div class="form-row">
+        <div class="form-field">
+          <label>Désignation *</label>
+          <app-autocomplete
+            endpoint="designations?type=article"
+            [allowCreate]="true"
+            [initialValue]="productForm.get('designation')?.value"
+            placeholder="Rechercher une désignation..."
+            (valueChange)="productForm.patchValue({ designation: $event })">
+          </app-autocomplete>
+          <small class="error" *ngIf="productForm.get('designation')?.touched && productForm.get('designation')?.errors?.['required']">
+            Champ obligatoire
+          </small>
+        </div>
+        
+        <div class="form-field">
+          <label>Famille</label>
+          <p-select
+            [options]="familles"
+            formControlName="famille"
+            optionLabel="label"
+            optionValue="id"
+            [showClear]="true"
+            styleClass="w-full"
+            placeholder="Sélectionner">
+          </p-select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-field">
+          <label>Titre</label>
+          <p-select
+            [options]="titres"
+            formControlName="titre"
+            [showClear]="true"
+            styleClass="w-full"
+            placeholder="Sélectionner">
+          </p-select>
+        </div>
+        
+        <div class="form-field">
+          <label>Couleur</label>
+          <p-select
+            [options]="couleurs"
+            formControlName="couleur"
+            [showClear]="true"
+            styleClass="w-full"
+            placeholder="Sélectionner">
+          </p-select>
+        </div>
+      </div>
+    </div>
+    
+    <div class="form-section">
+      <h3>Poids et Prix</h3>
+      
+      <div class="form-row">
+        <div class="form-field">
+          <label>Poids (g) *</label>
+          <p-inputNumber 
+            formControlName="poids" 
+            mode="decimal" 
+            [minFractionDigits]="2" 
+            [maxFractionDigits]="3" 
+            locale="fr-FR"
+            styleClass="w-full">
+          </p-inputNumber>
+          <small class="error" *ngIf="productForm.get('poids')?.touched && productForm.get('poids')?.errors?.['min']">
+            Doit être supérieur à 0
+          </small>
+        </div>
+        
+        <div class="form-field">
+          <label>Artisan</label>
+          <p-select
+            [options]="artisans"
+            formControlName="artisanId"
+            optionLabel="label"
+            optionValue="id"
+            [showClear]="true"
+            styleClass="w-full"
+            placeholder="Sélectionner">
+          </p-select>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-field">
+          <label>Prix/g (TND) *</label>
+          <p-inputNumber 
+            formControlName="prixGramme" 
+            mode="decimal" 
+            [minFractionDigits]="3" 
+            [maxFractionDigits]="3" 
+            locale="fr-FR"
+            styleClass="w-full">
+          </p-inputNumber>
+          <small class="error" *ngIf="productForm.get('prixGramme')?.touched && productForm.get('prixGramme')?.errors?.['min']">
+            Doit être supérieur à 0
+          </small>
+        </div>
+        
+        <div class="form-field">
+          <label>Prix/g MO (TND)</label>
+          <p-inputNumber 
+            formControlName="prixGrammeMO" 
+            mode="decimal" 
+            [minFractionDigits]="3" 
+            [maxFractionDigits]="3" 
+            locale="fr-FR"
+            styleClass="w-full">
+          </p-inputNumber>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-field">
+          <label>Total</label>
+          <p-inputNumber 
+            formControlName="total" 
+            mode="decimal" 
+            [minFractionDigits]="3" 
+            [maxFractionDigits]="3" 
+            locale="fr-FR"
+            styleClass="w-full"
+            [disabled]="true">
+          </p-inputNumber>
+        </div>
+        
+        <div class="form-field">
+          <label>Poids 18K</label>
+          <p-inputNumber 
+            formControlName="poids18K" 
+            mode="decimal" 
+            [minFractionDigits]="3" 
+            [maxFractionDigits]="3" 
+            locale="fr-FR"
+            styleClass="w-full"
+            [disabled]="true">
+          </p-inputNumber>
+        </div>
+      </div>
+    </div>
+    
+    <div class="form-section">
+      <h3>Notes</h3>
+      <div class="form-row">
+        <div class="form-field full-width">
+          <textarea 
+            pInputText 
+            formControlName="notes" 
+            rows="3" 
+            class="w-full"
+            placeholder="Ajouter des notes..."></textarea>
+        </div>
+      </div>
+    </div>
+  </form>
+  
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" icon="pi pi-times" class="p-button-text" (click)="displayDialog = false"></button>
+    <button pButton label="Enregistrer" icon="pi pi-check" (click)="saveProduct()"></button>
+  </ng-template>
+</p-dialog>

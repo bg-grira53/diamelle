@@ -1,0 +1,53 @@
+<div class="autocomplete-container">
+  <div class="input-wrapper">
+    <input
+    #inputElement
+    type="text"
+    class="autocomplete-input"
+    [placeholder]="placeholder"
+    [value]="searchTerm"
+    (input)="onInput($event)"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+    autocomplete="off"
+    autofocus
+  />
+    <button
+      *ngIf="selectedItem"
+      type="button"
+      class="clear-btn"
+      (click)="clear()">
+      <i class="pi pi-times"></i>
+    </button>
+    <span *ngIf="isLoading$ | async" class="loading-spinner">
+      <i class="pi pi-spin pi-spinner"></i>
+    </span>
+  </div>
+  
+  <div *ngIf="showDropdown$ | async" class="autocomplete-dropdown">
+    <div *ngIf="isLoading$ | async" class="dropdown-item loading">
+      Recherche en cours...
+    </div>
+    
+    <ng-container *ngIf="!(isLoading$ | async)">
+      <div
+        *ngFor="let item of results$ | async"
+        class="dropdown-item"
+        (mousedown)="selectItem(item)">
+        {{ item.label }}
+      </div>
+      
+      <div *ngIf="(results$ | async)?.length === 0 && !showCreateOption" class="dropdown-item no-results">
+        Aucun résultat
+      </div>
+      
+      <div
+        *ngIf="showCreateOption"
+        class="dropdown-item create-item"
+        (mousedown)="createNew()">
+        <i class="pi pi-plus"></i>
+        Ajouter "{{ searchTerm }}"
+      </div>
+    </ng-container>
+  </div>
+</div>

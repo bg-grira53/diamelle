@@ -1,0 +1,74 @@
+    <div class="page-container">
+      <div class="page-header">
+        <h1>Utilisateurs</h1>
+        <button pButton label="Nouvel utilisateur" icon="pi pi-plus" (click)="openNew()"></button>
+      </div>
+      <p-card>
+        <p-table [value]="users" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr><th>Nom d'utilisateur</th><th>Prénom</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-user>
+            <tr>
+              <td>{{ user.username }}</td>
+              <td>{{ user.firstName }}</td>
+              <td>{{ user.lastName }}</td>
+              <td>{{ user.email }}</td>
+              <td><p-tag [value]="getRoleLabel(user.role)" [severity]="getRoleSeverity(user.role)"></p-tag></td>
+              <td><p-tag [value]="user.isActive ? 'Actif' : 'Inactif'" [severity]="user.isActive ? 'success' : 'danger'"></p-tag></td>
+              <td>
+                <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="editUser(user)"></button>
+                <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteUser(user.id)" *ngIf="user.id !== currentUserId"></button>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center">Aucun utilisateur</td></tr></ng-template>
+        </p-table>
+      </p-card>
+    </div>
+
+    <p-dialog header="{{ editMode ? 'Modifier' : 'Nouvel' }} utilisateur" [(visible)]="displayDialog" [modal]="true" [style]="{width: '450px'}">
+      <div class="field-grid">
+        <div class="field">
+          <label>Nom d'utilisateur</label>
+          <input pInputText [(ngModel)]="newUser.username" class="w-full" [disabled]="editMode" />
+        </div>
+        <div class="field">
+          <label>Mot de passe</label>
+          <input pInputText type="password" [(ngModel)]="newUser.password" class="w-full" placeholder="{{ editMode ? 'Laissez vide pour unchanged' : '' }}" />
+        </div>
+        <div class="field">
+          <label>Prénom</label>
+          <input pInputText [(ngModel)]="newUser.firstName" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Nom</label>
+          <input pInputText [(ngModel)]="newUser.lastName" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input pInputText [(ngModel)]="newUser.email" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Rôle</label>
+          <select [(ngModel)]="newUser.role" class="w-full p-inputtext">
+            <option value="admin">Administrateur</option>
+            <option value="manager">Manager</option>
+            <option value="designer">Designer</option>
+            <option value="craftsman">Bijoutier</option>
+            <option value="stone_setter">Sertisseur</option>
+            <option value="polisher">Polisseur</option>
+            <option value="sales">Vendeur</option>
+            <option value="accountant">Comptable</option>
+          </select>
+        </div>
+        <div class="field-checkbox">
+          <input type="checkbox" [(ngModel)]="newUser.isActive" id="isActive" />
+          <label for="isActive">Utilisateur actif</label>
+        </div>
+      </div>
+      <ng-template pTemplate="footer">
+        <button pButton label="Annuler" class="p-button-text" (click)="displayDialog = false"></button>
+        <button pButton label="Enregistrer" (click)="saveUser()"></button>
+      </ng-template>
+    </p-dialog>

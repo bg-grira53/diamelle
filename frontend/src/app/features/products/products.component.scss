@@ -1,0 +1,96 @@
+.page-container {
+  padding: 0;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  color: #333;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.product-form {
+  .form-section {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e0e0e0;
+    
+    &:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    
+    h3 {
+      margin: 0 0 1rem 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #333;
+    }
+  }
+  
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
+    
+    .full-width {
+      grid-column: 1 / -1;
+    }
+  }
+  
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    
+    label {
+      font-weight: 500;
+      color: #333;
+      font-size: 0.875rem;
+    }
+    
+    .error {
+      color: #ef4444;
+      font-size: 0.75rem;
+    }
+    
+    textarea {
+      width: 100%;
+      resize: vertical;
+      min-height: 80px;
+    }
+  }
+}
+
+:host ::ng-deep {
+  .p-inputnumber,
+  .p-select,
+  app-autocomplete,
+  app-file-upload {
+    width: 100%;
+  }
+  
+  .p-dialog-content {
+    padding: 1.5rem;
+  }
+}

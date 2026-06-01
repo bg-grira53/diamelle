@@ -1,0 +1,35 @@
+<div class="login-container">
+  <p-card header="Diamelle" styleClass="login-card">
+    <ng-template pTemplate="header">
+      <div class="login-header">
+        <i class="pi pi-shopping-bag"></i>
+        <span>Système de Gestion de Bijouterie</span>
+      </div>
+    </ng-template>
+    
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="field">
+        <label for="username">Nom d'utilisateur</label>
+        <input id="username" type="text" pInputText formControlName="username" placeholder="Entrez votre nom d'utilisateur" class="w-full" />
+        <small *ngIf="loginForm.get('username')?.invalid && loginForm.get('username')?.touched" class="p-error">
+          Le nom d'utilisateur est requis
+        </small>
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <p-password id="password" formControlName="password" placeholder="Entrez votre mot de passe" [feedback]="false" [toggleMask]="true" styleClass="w-full" inputStyleClass="w-full"></p-password>
+        <small *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched" class="p-error">
+          Le mot de passe est requis
+        </small>
+      </div>
+
+      <div class="error-message" *ngIf="error">
+        <i class="pi pi-exclamation-circle"></i>
+        {{ error }}
+      </div>
+
+      <button pButton type="submit" label="Se connecter" [loading]="loading" [disabled]="loginForm.invalid" class="w-full"></button>
+    </form>
+  </p-card>
+</div>

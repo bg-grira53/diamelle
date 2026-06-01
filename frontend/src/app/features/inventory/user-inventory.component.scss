@@ -1,0 +1,18 @@
+.page-container { padding: 0; }
+.page-header { display: flex; justify-content: space-between; margin-bottom: 1.5rem; }
+.page-header h1 { margin: 0; font-size: 24px; }
+.inventory-summary { display: flex; gap: 1rem; }
+.summary-card { flex: 1; }
+.summary-content { display: flex; align-items: center; gap: 1rem; }
+.gold-icon { font-size: 2rem; color: #f59e0b; }
+.stone-icon { font-size: 2rem; color: #3b82f6; }
+.summary-label { font-size: 0.875rem; color: #6b7280; }
+.summary-value { font-size: 1.5rem; font-weight: bold; }
+.field-grid { display: grid; gap: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.5rem; }
+.w-full { width: 100%; }
+.text-center { text-align: center; }
+.status-badge { padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; }
+.status-badge.pending { background: #fef3c7; color: #92400e; }
+.status-badge.approved { background: #d1fae5; color: #065f46; }
+.status-badge.rejected { background: #fee2e2; color: #991b1b; }

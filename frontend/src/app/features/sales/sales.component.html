@@ -1,0 +1,301 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1>Ventes</h1>
+    <button pButton label="Nouvelle vente" icon="pi pi-plus" (click)="openNew()"></button>
+  </div>
+  <p-card>
+    <p-table [value]="orders" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr><th>N° Commande</th><th>Client</th><th>Date</th><th>Total</th><th>Statut</th><th>Paiement</th><th>Actions</th></tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-order>
+        <tr>
+          <td>{{ order.orderNumber }}</td>
+          <td>{{ order.customer?.firstName }} {{ order.customer?.lastName }}</td>
+          <td>{{ order.orderDate | date:'dd/MM/yyyy' }}</td>
+          <td>{{ order.totalAmount | number:'1.2-2' }} TND</td>
+          <td><p-tag [value]="getStatusLabel(order.status)" [severity]="getStatusSeverity(order.status)"></p-tag></td>
+          <td><p-tag [value]="getPaymentLabel(order.paymentStatus)" [severity]="getPaymentSeverity(order.paymentStatus)"></p-tag></td>
+          <td>
+            <button pButton icon="pi pi-eye" class="p-button-text p-button-sm" (click)="editOrder(order)" *ngIf="order.status === 'draft'"></button>
+            <button pButton icon="pi pi-check" class="p-button-text p-button-sm p-button-success" pTooltip="Confirmer" (click)="confirmOrder(order)" *ngIf="order.status === 'draft'"></button>
+            <button pButton icon="pi pi-truck" class="p-button-text p-button-sm" pTooltip="Voir production" (click)="viewProductionStatus(order)" *ngIf="order.status === 'in_production' || order.status === 'ready'"></button>
+            <button pButton icon="pi pi-check-circle" class="p-button-text p-button-sm p-button-success" pTooltip="Livrer" (click)="deliverOrder(order)" *ngIf="order.status === 'ready' || order.status === 'confirmed'"></button>
+            <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteOrder(order.id)" *ngIf="order.status === 'draft'"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center">Aucune vente</td></tr></ng-template>
+    </p-table>
+  </p-card>
+</div>
+
+<p-dialog header="{{ editMode ? 'Modifier' : 'Nouvelle' }} vente" [(visible)]="displayDialog" [modal]="true" [style]="{width: '800px'}">
+  <div class="field-grid">
+    <div class="field" style="grid-column: 1 / -1;">
+      <label>Client</label>
+      <div class="article-search-bar">
+        <input pInputText [(ngModel)]="clientSearchTerm" (ngModelChange)="onClientSearch()"
+               placeholder="Rechercher un client..." class="article-search-input" />
+        <button pButton icon="pi pi-times" class="p-button-text p-button-sm"
+                *ngIf="selectedCustomer" (click)="clearCustomer()" pTooltip="Effacer"></button>
+        <button pButton label="Nouveau client" icon="pi pi-user-plus" class="p-button-outlined p-button-sm"
+                (click)="openNewClientDialog()"></button>
+      </div>
+      <div class="search-results" *ngIf="filteredCustomers.length > 0 && !selectedCustomer">
+        <div class="search-result-row" *ngFor="let c of filteredCustomers" (click)="selectCustomer(c)">
+          <span class="res-code">{{ c.customerCode }}</span>
+          <span class="res-name">{{ c.firstName }} {{ c.lastName }}</span>
+          <span class="res-price" style="color:#6b7280;">{{ c.phone }}</span>
+          <i class="pi pi-plus-circle" style="color:#2563eb;"></i>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Date commande</label>
+      <input pInputText type="date" [(ngModel)]="newOrder.orderDate" class="w-full" />
+    </div>
+    <div class="field">
+      <label>Date livraison</label>
+      <input pInputText type="date" [(ngModel)]="newOrder.deliveryDate" class="w-full" />
+    </div>
+    <div class="field">
+      <label>Statut</label>
+      <select [(ngModel)]="newOrder.status" class="w-full p-inputtext" [disabled]="editMode">
+        <option value="draft">Brouillon</option>
+        <option value="confirmed">Confirmé</option>
+        <option value="in_production">En production</option>
+        <option value="ready">Prêt</option>
+        <option value="delivered">Livré</option>
+        <option value="cancelled">Annulé</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Statut paiement</label>
+      <select [(ngModel)]="newOrder.paymentStatus" class="w-full p-inputtext">
+        <option value="pending">En attente</option>
+        <option value="partial">Partiel</option>
+        <option value="paid">Payé</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="items-section">
+    <h4>Articles</h4>
+
+    <!-- Search by code -->
+    <div class="article-search-bar">
+      <input pInputText [(ngModel)]="articleSearchCode" (ngModelChange)="onCodeSearch()"
+             placeholder="Rechercher par code article, désignation…" class="article-search-input" />
+      <button pButton label="Nouvel article" icon="pi pi-plus" class="p-button-outlined p-button-sm"
+              (click)="openNewProductDialog()"></button>
+    </div>
+
+    <!-- Search results -->
+    <div class="search-results" *ngIf="filteredProducts.length > 0">
+      <div class="search-result-row"
+           *ngFor="let p of filteredProducts"
+           [class.already-added]="isAlreadyAdded(p.id)"
+           (click)="addProductToOrder(p)">
+        <span class="res-code">{{ p.articleNumber }}</span>
+        <span class="res-name">{{ p.designation || p.name }}</span>
+        <span class="res-price">{{ p.retailPrice | number:'1.2-2' }} TND</span>
+        <i class="pi pi-check-circle" style="color:#16a34a;" *ngIf="isAlreadyAdded(p.id)"></i>
+        <i class="pi pi-plus-circle" style="color:#2563eb;" *ngIf="!isAlreadyAdded(p.id)"></i>
+      </div>
+    </div>
+    <div class="search-no-result" *ngIf="articleSearchCode && filteredProducts.length === 0">
+      Aucun article trouvé pour "{{ articleSearchCode }}"
+    </div>
+
+    <!-- Items table -->
+    <p-table [value]="newOrder.items" styleClass="p-datatable-sm" style="margin-top:0.75rem;">
+      <ng-template pTemplate="header">
+        <tr><th>Code</th><th>Article</th><th>Type</th><th>Prix unitaire</th><th></th></tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item let-i="index">
+        <tr>
+          <td style="color:#6b7280;font-size:0.85rem;">{{ item.articleNumber || '-' }}</td>
+          <td>{{ item.designation }}</td>
+          <td><p-tag [value]="getItemTypeLabel(item.itemType)" [severity]="item.itemType === 'existing' ? 'success' : 'warn'"></p-tag></td>
+          <td>{{ item.unitPrice | number:'1.2-2' }} TND</td>
+          <td><button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="removeItem(i)"></button></td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="5" class="text-center" style="color:#9ca3af;padding:1rem;">Aucun article ajouté</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <div class="totals-section">
+    <div class="total-row"><span>Sous-total:</span><span>{{ calculateSubtotal() | number:'1.2-2' }} TND</span></div>
+    <div class="total-row"><span>Remise (%):</span><input pInputText type="number" [(ngModel)]="newOrder.discountPercentage" (change)="recalculateTotals()" style="width: 80px;" /></div>
+    <div class="total-row"><span>TVA (19%):</span><span>{{ newOrder.taxAmount | number:'1.2-2' }} TND</span></div>
+    <div class="total-row total-final"><span>Total:</span><span>{{ newOrder.totalAmount | number:'1.2-2' }} TND</span></div>
+  </div>
+
+  <div class="field" style="margin-top: 1rem;">
+    <label>Notes</label>
+    <input pInputText [(ngModel)]="newOrder.notes" class="w-full" />
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayDialog = false"></button>
+    <button pButton label="Enregistrer" (click)="saveOrder()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ── New product dialog ──────────────────────────────────────────────── -->
+<p-dialog header="Nouvel article" [(visible)]="displayNewProductDialog" [modal]="true" [style]="{width:'700px'}" [draggable]="false">
+  <form [formGroup]="newProductForm" class="product-form">
+
+    <div class="form-section">
+      <h3>Images</h3>
+      <app-file-upload
+        [multiple]="true"
+        accept="image/*"
+        [maxSizeMB]="5"
+        [maxFiles]="10"
+        (filesChange)="onFilesChange($event)">
+      </app-file-upload>
+    </div>
+
+    <div class="form-section">
+      <h3>Informations</h3>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Désignation *</label>
+          <app-autocomplete
+            endpoint="designations?type=article"
+            [allowCreate]="true"
+            [initialValue]="newProductForm.get('designation')?.value"
+            placeholder="Rechercher une désignation..."
+            (valueChange)="newProductForm.patchValue({ designation: $event })">
+          </app-autocomplete>
+          <small class="error" *ngIf="newProductForm.get('designation')?.touched && newProductForm.get('designation')?.errors?.['required']">
+            Champ obligatoire
+          </small>
+        </div>
+        <div class="form-field">
+          <label>Famille</label>
+          <p-select [options]="familles" formControlName="famille" optionLabel="label" optionValue="id"
+                    [showClear]="true" styleClass="w-full" placeholder="Sélectionner"></p-select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Titre</label>
+          <p-select [options]="titres" formControlName="titre" [showClear]="true"
+                    styleClass="w-full" placeholder="Sélectionner"></p-select>
+        </div>
+        <div class="form-field">
+          <label>Couleur</label>
+          <p-select [options]="couleurs" formControlName="couleur" [showClear]="true"
+                    styleClass="w-full" placeholder="Sélectionner"></p-select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Poids et Prix</h3>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Poids (g)</label>
+          <p-inputNumber formControlName="poids" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="3"
+                         locale="fr-FR" styleClass="w-full"></p-inputNumber>
+        </div>
+        <div class="form-field">
+          <label>Artisan</label>
+          <p-select [options]="artisans" formControlName="artisanId" optionLabel="label" optionValue="id"
+                    [showClear]="true" styleClass="w-full" placeholder="Sélectionner"></p-select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Prix/g (TND)</label>
+          <p-inputNumber formControlName="prixGramme" mode="decimal" [minFractionDigits]="3" [maxFractionDigits]="3"
+                         locale="fr-FR" styleClass="w-full"></p-inputNumber>
+        </div>
+        <div class="form-field">
+          <label>Prix/g MO (TND)</label>
+          <p-inputNumber formControlName="prixGrammeMO" mode="decimal" [minFractionDigits]="3" [maxFractionDigits]="3"
+                         locale="fr-FR" styleClass="w-full"></p-inputNumber>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Total (calculé)</label>
+          <p-inputNumber formControlName="total" mode="decimal" [minFractionDigits]="3" [maxFractionDigits]="3"
+                         locale="fr-FR" styleClass="w-full" [disabled]="true"></p-inputNumber>
+        </div>
+        <div class="form-field">
+          <label>Poids 18K (calculé)</label>
+          <p-inputNumber formControlName="poids18K" mode="decimal" [minFractionDigits]="3" [maxFractionDigits]="3"
+                         locale="fr-FR" styleClass="w-full" [disabled]="true"></p-inputNumber>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Notes</h3>
+      <div class="form-row">
+        <div class="form-field full-width">
+          <textarea pInputText formControlName="notes" rows="3" class="w-full" placeholder="Notes..."></textarea>
+        </div>
+      </div>
+    </div>
+
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" icon="pi pi-times" class="p-button-text" (click)="displayNewProductDialog = false"></button>
+    <button pButton label="Créer et ajouter" icon="pi pi-check" [loading]="savingProduct" (click)="saveNewProduct()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Statut de production" [(visible)]="displayProductionStatus" [modal]="true" [style]="{width: '600px'}">
+  <p-table [value]="productionStatuses" styleClass="p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr><th>Article</th><th>N° Production</th><th>Phase</th><th>Statut</th></tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-p>
+      <tr>
+        <td>{{ p.designation }}</td>
+        <td>{{ p.orderNumber }}</td>
+        <td>{{ p.currentPhase }}</td>
+        <td><p-tag [value]="getProductionStatusLabel(p.status)" [severity]="p.status === 'completed' ? 'success' : 'info'"></p-tag></td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage"><tr><td colspan="4" class="text-center">Aucune production</td></tr></ng-template>
+  </p-table>
+</p-dialog>
+
+<!-- ── New client dialog ──────────────────────────────────────────────── -->
+<p-dialog header="Nouveau client" [(visible)]="displayNewClientDialog" [modal]="true" [style]="{width:'480px'}" [draggable]="false">
+  <form [formGroup]="newClientForm" style="display:flex;flex-direction:column;gap:0.75rem;">
+    <div class="field-grid">
+      <div class="field">
+        <label>Prénom *</label>
+        <input pInputText formControlName="firstName" class="w-full" placeholder="Prénom" />
+        <small style="color:#dc2626;" *ngIf="newClientForm.get('firstName')?.touched && newClientForm.get('firstName')?.errors?.['required']">Champ obligatoire</small>
+      </div>
+      <div class="field">
+        <label>Nom *</label>
+        <input pInputText formControlName="lastName" class="w-full" placeholder="Nom" />
+        <small style="color:#dc2626;" *ngIf="newClientForm.get('lastName')?.touched && newClientForm.get('lastName')?.errors?.['required']">Champ obligatoire</small>
+      </div>
+      <div class="field">
+        <label>Téléphone</label>
+        <input pInputText formControlName="phone" class="w-full" placeholder="Téléphone" />
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input pInputText formControlName="email" class="w-full" placeholder="Email" />
+      </div>
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayNewClientDialog = false"></button>
+    <button pButton label="Créer et sélectionner" icon="pi pi-check" [loading]="savingClient" (click)="saveNewClient()"></button>
+  </ng-template>
+</p-dialog>

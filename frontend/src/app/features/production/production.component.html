@@ -1,0 +1,359 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1>Production</h1>
+    <button pButton label="Nouvelle commande" icon="pi pi-plus" pTooltip="Nouvelle commande" (click)="openNew()" *ngIf="canCreateOrder"></button>
+  </div>
+  <p-card>
+    <p-table [value]="orders" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr><th>N°</th><th>Phase</th><th>Détenteur</th><th>Statut</th><th>Actions</th></tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-order>
+        <tr>
+          <td>{{ order.orderNumber }}</td>
+          <td><p-tag [value]="getPhaseLabel(order)" [severity]="getPhaseSeverity(order)"></p-tag></td>
+          <td>{{ order.currentHolder?.firstName || '-' }}</td>
+          <td><p-tag [value]="getStatusLabel(order.status)" [severity]="getStatusSeverity(order.status)"></p-tag></td>
+          <td>
+            <button pButton icon="pi pi-eye" class="p-button-text p-button-sm" pTooltip="Voir" (click)="viewOrder(order)"></button>
+            <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" pTooltip="Modifier" (click)="editOrder(order)" *ngIf="order.status === 'pending' && isAdmin"></button>
+            <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" pTooltip="Supprimer" (click)="deleteOrder(order.id)" *ngIf="order.status === 'pending'"></button>
+            <button pButton icon="pi pi-user-plus" class="p-button-text p-button-sm" pTooltip="Attribuer" (click)="openAssign(order)" *ngIf="order.status === 'pending' && isAdmin"></button>
+            <button pButton icon="pi pi-play" class="p-button-text p-button-sm" pTooltip="Démarrer" (click)="startProduction(order)" *ngIf="order.status === 'pending' && canStart(order)"></button>
+            <button pButton icon="pi pi-send" class="p-button-text p-button-sm" pTooltip="Transférer" (click)="openDispatch(order)" *ngIf="order.status !== 'pending' && order.status !== 'completed' && isCurrentHolder(order)"></button>
+            <button pButton icon="pi pi-undo" class="p-button-text p-button-sm" pTooltip="Réassigner" (click)="openReassign(order)" *ngIf="order.status !== 'completed' && isAdmin"></button>
+            <button pButton icon="pi pi-times-circle" class="p-button-text p-button-sm" pTooltip="Refuser" (click)="openReclaim(order)" *ngIf="order.status !== 'pending' && order.status !== 'completed' && order.status !== 'cancelled' && isCurrentHolder(order)"></button>
+            <button pButton icon="pi pi-history" class="p-button-text p-button-sm" pTooltip="Historique" (click)="viewHistory(order)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td colspan="5" class="text-center">Aucune commande</td></tr></ng-template>
+    </p-table>
+  </p-card>
+</div>
+
+<!-- Create/Edit Dialog -->
+<p-dialog header="{{ editMode ? 'Modifier' : 'Nouvelle' }} commande" [(visible)]="displayDialog" [modal]="true" [style]="{width: '600px'}">
+  <div class="field-grid">
+    <div class="field">
+      <label>Produit</label>
+      <select [(ngModel)]="newOrder.productId" class="w-full p-inputtext">
+        <option [ngValue]="null">-- Sélectionner --</option>
+        <option *ngFor="let p of products" [ngValue]="p.id">{{ p.name }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Client</label>
+      <select [(ngModel)]="newOrder.customerId" class="w-full p-inputtext">
+        <option [ngValue]="null">-- Sélectionner --</option>
+        <option *ngFor="let c of customers" [ngValue]="c.id">{{ c.firstName }} {{ c.lastName }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Quantité</label>
+      <input pInputText type="number" [(ngModel)]="newOrder.quantity" class="w-full" />
+    </div>
+    <div class="field">
+      <label>Priorité</label>
+      <select [(ngModel)]="newOrder.priority" class="w-full p-inputtext">
+        <option value="low">Basse</option>
+        <option value="normal">Normale</option>
+        <option value="high">Haute</option>
+        <option value="urgent">Urgente</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Date estimée</label>
+      <input pInputText type="date" [(ngModel)]="newOrder.estimatedCompletionDate" class="w-full" />
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayDialog = false"></button>
+    <button pButton label="Enregistrer" (click)="saveOrder()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Assign to Craftsman Dialog -->
+<p-dialog header="Attribuer à un artisan" [(visible)]="displayAssign" [modal]="true" [style]="{width: '400px'}">
+  <div class="field">
+    <label>Bijoutier</label>
+    <select [(ngModel)]="assignUserId" class="w-full p-inputtext">
+      <option [ngValue]="null">-- Sélectionner --</option>
+      <option *ngFor="let u of craftsmenUsers" [ngValue]="u.id">{{ u.firstName }} {{ u.lastName }}</option>
+    </select>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayAssign = false"></button>
+    <button pButton label="Attribuer" (click)="confirmAssign()" [disabled]="!assignUserId"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Start Production Dialog -->
+<p-dialog header="Démarrer la production" [(visible)]="displayStart" [modal]="true" [style]="{width: '400px'}">
+  <p>Vous êtes sur le point de démarrer cette production.</p>
+  <p *ngIf="myGoldBalance > 0" style="color: green; margin-top: 0.5rem;">Votre solde: {{ myGoldBalance }}g</p>
+  <p *ngIf="myGoldBalance === 0" style="color: red; margin-top: 0.5rem;">⚠️ Vous n'avez pas d'or dans votre inventaire</p>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayStart = false"></button>
+    <button pButton label="Démarrer" (click)="confirmStart()" [disabled]="myGoldBalance <= 0"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Dispatch Dialog -->
+<p-dialog header="Valider la phase" [(visible)]="displayDispatch" [modal]="true" [style]="{width: '600px'}">
+  <div *ngIf="selectedOrder">
+    <p><strong>Phase:</strong> {{ getPhaseLabel(selectedOrder) }}</p>
+    
+    <!-- Gold weights for creation phase -->
+    <div *ngIf="selectedOrder.currentPhase === 'creation'">
+      <h4>Or</h4>
+      <div class="field">
+        <label>Poids final - Or utilisé (g)</label>
+        <input pInputText type="number" [(ngModel)]="finalGoldWeight" class="w-full" />
+      </div>
+      <p *ngIf="myGoldBalance > 0" style="color: green;">Votre solde: {{ myGoldBalance }}g</p>
+      <p *ngIf="finalGoldWeight > myGoldBalance" style="color: red;">⚠️ Or utilisé ({{ finalGoldWeight }}g) dépasse votre solde ({{ myGoldBalance }}g)</p>
+    </div>
+
+    <!-- Gold weights for polishing phase -->
+    <div *ngIf="selectedOrder.currentPhase === 'polishing'">
+      <h4>Or</h4>
+      <div class="field">
+        <label>Poids final après polissage (g)</label>
+        <input pInputText type="number" [(ngModel)]="finalGoldWeight" class="w-full" />
+      </div>
+    </div>
+
+    <!-- Stones for stone setting phase -->
+    <div *ngIf="selectedOrder.currentPhase === 'stone_setting'">
+      <h4>Pierres utilisées</h4>
+      <div class="field">
+        <label>Sélectionner une pierre (votre inventaire)</label>
+        <select [(ngModel)]="newStoneInput.stoneId" class="w-full p-inputtext" (change)="onStoneInventorySelect()">
+          <option [value]="null">Sélectionner une pierre</option>
+          <option *ngFor="let s of myStoneInventory" [ngValue]="s.id">
+            {{ s.stone?.code || 'STONE-' + s.stoneId }} - {{ s.stoneType === 'pierre' ? 'Pierre entière' : 'Lot' }} ({{ s.quantity }}ct disponible)
+          </option>
+        </select>
+      </div>
+      <div *ngIf="selectedStoneInventory" class="stone-details">
+        <p><strong>Type:</strong> {{ selectedStoneInventory.stoneType === 'pierre' ? 'Pierre entière' : 'Lot' }}</p>
+        <p *ngIf="selectedStoneInventory.stoneType === 'lot'"><strong>Palier:</strong> {{ getPalierLabel(selectedStoneInventory.palier) }}</p>
+        <p><strong>Disponibles:</strong> {{ selectedStoneInventory.quantity }}ct</p>
+        <div class="field" *ngIf="selectedStoneInventory.stoneType === 'lot' && selectedStoneInventory.stone?.categorie === 'diamond'">
+          <label>Quantité à utiliser (ct)</label>
+          <input pInputText type="number" [(ngModel)]="newStoneInput.carats" class="w-full" [max]="selectedStoneInventory.quantity" />
+        </div>
+        <p *ngIf="selectedStoneInventory.stone?.categorie !== 'diamond'" class="info-text">Catégorie: {{ getCategoryLabel(selectedStoneInventory.stone?.categorie) }} - Pas de carats requis</p>
+        <button pButton label="Ajouter" icon="pi pi-plus" pTooltip="Ajouter une pierre" (click)="addStoneToDispatch()" [disabled]="selectedStoneInventory.stoneType === 'lot' && selectedStoneInventory.stone?.categorie === 'diamond' && (!newStoneInput.carats || newStoneInput.carats <= 0)"></button>
+      </div>
+      <p-table [value]="dispatchStones" *ngIf="dispatchStones.length" styleClass="p-datatable-sm" class="stones-table">
+        <ng-template pTemplate="header"><tr><th>Code</th><th>Type</th><th>Carats</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-s let-i="index">
+          <tr>
+            <td><strong>{{ s.stoneCode }}</strong></td>
+            <td>{{ s.stoneType === 'pierre' ? 'Pierre entière' : 'Lot' }}</td>
+            <td>{{ s.caratsUsed }}</td>
+            <td><button pButton icon="pi pi-trash" class="p-button-text p-button-danger" pTooltip="Supprimer" (click)="removeStoneFromDispatch(i)"></button></td>
+          </tr>
+        </ng-template>
+      </p-table>
+      <p *ngIf="!myStoneInventory.length" class="warning">⚠️ Vous n'avez pas de pierres dans votre inventaire</p>
+      
+      <div class="stone-summary-fields" *ngIf="selectedOrder.currentPhase === 'stone_setting'">
+        <div class="field">
+          <label>Pierres centrales (nombre)</label>
+          <input pInputText type="number" [(ngModel)]="centralStonesCount" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Pierres environnantes (nombre)</label>
+          <input pInputText type="number" [(ngModel)]="surroundingStonesCount" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Poids final du produit (g)</label>
+          <input pInputText type="number" [(ngModel)]="finalProductWeight" class="w-full" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Image upload -->
+    <h4>Photos de validation</h4>
+    <app-file-upload
+      [multiple]="true"
+      accept="image/*"
+      [maxFiles]="10"
+      [maxSizeMB]="5"
+      (filesChange)="onFilesChange($event, 'dispatch')">
+    </app-file-upload>
+
+    <!-- Notes -->
+    <div class="field notes-field">
+      <label>Notes</label>
+      <input pInputText [(ngModel)]="dispatchNotes" class="w-full" />
+    </div>
+
+    <!-- Assign to next user (except for polishing completion) -->
+    <div *ngIf="selectedOrder.currentPhase !== 'polishing'" class="field assign-field">
+      <label>Transférer à</label>
+      <select [(ngModel)]="assignedToUserId" class="w-full p-inputtext">
+        <option [ngValue]="null">-- Sélectionner --</option>
+        <option *ngFor="let u of nextRoleUsers" [ngValue]="u.id">{{ u.firstName }} {{ u.lastName }} ({{ getRoleLabel(u.role) }})</option>
+      </select>
+    </div>
+
+    <!-- Cancel option -->
+    <div class="cancel-section">
+      <label>
+        <input type="checkbox" [(ngModel)]="isCancelled" /> Annuler cette phase
+      </label>
+      <div *ngIf="isCancelled" class="cancel-motif">
+        <label>Motif (optionnel)</label>
+        <textarea pInputText [(ngModel)]="cancellationMotif" class="w-full" rows="2"></textarea>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayDispatch = false"></button>
+    <button pButton label="Valider" (click)="confirmDispatch()" [disabled]="!canDispatch()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- View Details Dialog -->
+<p-dialog header="Détails de la commande" [(visible)]="displayView" [modal]="true" [style]="{width: '600px'}">
+  <div *ngIf="selectedOrder">
+    <p><strong>N°:</strong> {{ selectedOrder.orderNumber }}</p>
+    
+    <div *ngIf="selectedOrder.product" style="margin-top: 1rem;">
+      <h4>Article</h4>
+      <p><strong>Article:</strong> {{ selectedOrder.product.name }} ({{ selectedOrder.product.articleNumber }})</p>
+      <p><strong>Catégorie:</strong> {{ selectedOrder.product.category?.name || '-' }}</p>
+      <p><strong>Poids de base:</strong> {{ selectedOrder.product.baseWeightGrams || '-' }}g</p>
+    </div>
+    
+    <div *ngIf="selectedOrder.customer" style="margin-top: 1rem;">
+      <h4>Client</h4>
+      <p>{{ selectedOrder.customer.firstName }} {{ selectedOrder.customer.lastName }}</p>
+    </div>
+    
+    <div style="margin-top: 1rem;">
+      <h4>Production</h4>
+      <p><strong>Phase:</strong> {{ getPhaseLabel(selectedOrder) }}</p>
+      <p><strong>Détenteur:</strong> {{ selectedOrder.currentHolder?.firstName || '-' }}</p>
+      <p><strong>Statut:</strong> {{ getStatusLabel(selectedOrder.status) }}</p>
+      <p><strong>Quantité:</strong> {{ selectedOrder.quantity }}</p>
+    </div>
+    
+    <div *ngIf="selectedOrder.notes" style="margin-top: 1rem;">
+      <h4>Notes</h4>
+      <p>{{ selectedOrder.notes }}</p>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- History Dialog -->
+<p-dialog header="Historique des phases" [(visible)]="displayHistory" [modal]="true" [style]="{width: '1300px'}">
+  <p-table [value]="phaseHistory" styleClass="p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr><th>Phase</th><th>Artisan</th><th>Statut</th><th>Or (g)</th><th>Pierres</th><th>Centrales</th><th>Environnantes</th><th>Poids final (g)</th><th>Images</th><th>Motif</th><th>Date</th></tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-h>
+      <tr>
+        <td>{{ getPhaseLabel(h) }}</td>
+        <td>{{ h.user?.firstName }} {{ h.user?.lastName }}</td>
+        <td><p-tag [value]="getStatusLabel(h.status)" [severity]="getHistorySeverity(h.status)"></p-tag></td>
+        <td>{{ h.goldUsed ? h.goldUsed + ' utilisé' : (h.initialGoldWeight ? h.initialGoldWeight + '→' + h.finalGoldWeight : '-') }}</td>
+        <td>
+          <span *ngIf="!h.stonesUsed?.length">-</span>
+          <span *ngFor="let s of h.stonesUsed; let i = index">
+            {{ s.stoneCode || 'STONE-' + s.stoneId }}: {{ s.caratsUsed ? s.caratsUsed + 'ct' : '-' }}{{ i < h.stonesUsed.length - 1 ? ', ' : '' }}
+          </span>
+        </td>
+        <td>{{ h.centralStonesCount || '-' }}</td>
+        <td>{{ h.surroundingStonesCount || '-' }}</td>
+        <td>{{ h.finalProductWeight ? (h.finalProductWeight | number:'1.2-2') + 'g' : '-' }}</td>
+        <td>
+          <div *ngIf="h.images?.length" class="history-images">
+            <img *ngFor="let img of h.images" [src]="getFullImageUrl(img)" class="history-img" (click)="viewImage(img)" />
+          </div>
+          <span *ngIf="!h.images?.length">-</span>
+        </td>
+        <td>{{ h.cancellationMotif || '-' }}</td>
+        <td>{{ h.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage"><tr><td colspan="11" class="text-center">Aucun historique</td></tr></ng-template>
+  </p-table>
+</p-dialog>
+
+<!-- Image Viewer Dialog -->
+<p-dialog header="Image" [(visible)]="displayImage" [modal]="true" [style]="{width: '80vw', maxWidth: '900px'}">
+  <img [src]="displayImageUrl" class="w-full" style="max-height: 80vh; object-fit: contain;" />
+</p-dialog>
+
+<!-- Admin Reassign Dialog -->
+<p-dialog header="Réassigner la commande" [(visible)]="displayReassign" [modal]="true" [style]="{width: '500px'}">
+  <div *ngIf="selectedOrder">
+    <p><strong>Commande:</strong> {{ selectedOrder.orderNumber }}</p>
+    <p><strong>Phase actuelle:</strong> {{ getPhaseLabel(selectedOrder) }}</p>
+    
+    <div class="field">
+      <label>Motif (optionnel)</label>
+      <input pInputText [(ngModel)]="reassignReason" class="w-full" placeholder="Raison de la réassignation" />
+    </div>
+
+    <div class="field">
+      <label>Nouvelle phase</label>
+      <select [(ngModel)]="reassignNewPhase" class="w-full p-inputtext">
+        <option value="">-- Garder la phase actuelle --</option>
+        <option value="creation">Création</option>
+        <option value="stone_setting">Sertissage</option>
+        <option value="polishing">Polissage</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Attribuer à</label>
+      <select [(ngModel)]="reassignNewHolderId" class="w-full p-inputtext">
+        <option [ngValue]="null">-- Retourner à l'admin --</option>
+        <option *ngFor="let u of allUsers" [ngValue]="u.id">{{ u.firstName }} {{ u.lastName }} ({{ getRoleLabel(u.role) }})</option>
+      </select>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayReassign = false"></button>
+    <button pButton label="Réassigner" (click)="confirmReassign()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- User Reclaim Dialog -->
+<p-dialog header="Refuser la commande" [(visible)]="displayReclaim" [modal]="true" [style]="{width: '500px'}">
+  <div *ngIf="selectedOrder">
+    <p><strong>Commande:</strong> {{ selectedOrder.orderNumber }}</p>
+    <p><strong>Phase:</strong> {{ getPhaseLabel(selectedOrder) }}</p>
+    
+    <div class="field">
+      <label>Poids actuel (g)</label>
+      <input pInputText type="number" [(ngModel)]="reclaimWeight" class="w-full" />
+    </div>
+
+    <div class="field">
+      <label>Photos</label>
+      <app-file-upload
+        [multiple]="true"
+        accept="image/*"
+        [maxFiles]="10"
+        [maxSizeMB]="5"
+        (filesChange)="onFilesChange($event, 'reclaim')">
+      </app-file-upload>
+    </div>
+
+    <div class="field">
+      <label>Raison du refus *</label>
+      <textarea pInputText [(ngModel)]="reclaimReason" class="w-full" rows="3" placeholder="Expliquez pourquoi vous refusez cette commande"></textarea>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayReclaim = false"></button>
+    <button pButton label="Confirmer le refus" (click)="confirmReclaim()" [disabled]="!reclaimReason || !reclaimWeight"></button>
+  </ng-template>
+</p-dialog>

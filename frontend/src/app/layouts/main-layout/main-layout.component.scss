@@ -1,0 +1,99 @@
+.layout-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+.layout-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-left: 0;
+  transition: margin-left 0.3s;
+}
+
+:host ::ng-deep .p-sidebar {
+  background: #1e1e1e;
+  color: white;
+}
+
+:host ::ng-deep .p-sidebar .p-sidebar-header {
+  padding: 1rem;
+  border-bottom: 1px solid #333;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 600;
+  color: white;
+}
+
+.logo i {
+  font-size: 24px;
+  color: #667eea;
+}
+
+.nav-menu {
+  padding: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 1.5rem;
+  color: #aaa;
+  text-decoration: none;
+  border-radius: 8px;
+  margin: 0 0.5rem;
+  transition: all 0.2s;
+}
+
+.nav-item:hover {
+  background: #333;
+  color: white;
+}
+
+.nav-item.active {
+  background: #667eea;
+  color: white;
+}
+
+.nav-item i {
+  font-size: 18px;
+}
+
+.nav-item span {
+  font-size: 14px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background: white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  gap: 1rem;
+}
+
+.page-title {
+  flex: 1;
+}
+
+.user-section {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.content {
+  flex: 1;
+  padding: 1.5rem;
+  background: #f5f5f5;
+  overflow-y: auto;
+}

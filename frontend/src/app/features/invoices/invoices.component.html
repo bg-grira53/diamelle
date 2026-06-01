@@ -1,0 +1,127 @@
+    <div class="page-container">
+      <div class="page-header">
+        <h1>Factures</h1>
+        <div class="header-buttons">
+          <button pButton label="Créer depuis vente" icon="pi pi-plus" (click)="showCreateFromOrder = true" class="p-button-success"></button>
+          <button pButton label="Nouvelle facture" icon="pi pi-plus" (click)="openNew()"></button>
+        </div>
+      </div>
+      <p-card>
+        <p-table [value]="invoices" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr><th>N° Facture</th><th>N° Commande</th><th>Client</th><th>Date</th><th>Total TTC</th><th>Statut</th><th>Actions</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-inv>
+            <tr>
+              <td>{{ inv.invoiceNumber }}</td>
+              <td>{{ inv.salesOrder?.orderNumber || '-' }}</td>
+              <td>{{ inv.customer?.firstName }} {{ inv.customer?.lastName }}</td>
+              <td>{{ inv.invoiceDate | date:'dd/MM/yyyy' }}</td>
+              <td>{{ inv.totalAmountTtc | number:'1.2-2' }} TND</td>
+              <td><p-tag [value]="getStatusLabel(inv.paymentStatus)" [severity]="getStatusSeverity(inv.paymentStatus)"></p-tag></td>
+              <td>
+                <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="editInvoice(inv)"></button>
+                <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteInvoice(inv.id)"></button>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center">Aucune facture</td></tr></ng-template>
+        </p-table>
+      </p-card>
+    </div>
+
+    <p-dialog header="Créer facture depuis vente" [(visible)]="showCreateFromOrder" [modal]="true" [style]="{width: '400px'}">
+      <div class="field">
+        <label>Sélectionner une vente</label>
+        <select [(ngModel)]="selectedOrderId" class="w-full p-inputtext">
+          <option [ngValue]="null">-- Sélectionner --</option>
+          <option *ngFor="let o of salesOrders" [ngValue]="o.id">{{ o.orderNumber }} - {{ o.customer?.firstName }} {{ o.customer?.lastName }} ({{ o.totalAmount | number:'1.2-2' }} TND)</option>
+        </select>
+      </div>
+      <ng-template pTemplate="footer">
+        <button pButton label="Annuler" class="p-button-text" (click)="showCreateFromOrder = false"></button>
+        <button pButton label="Créer" (click)="createFromOrder()" [disabled]="!selectedOrderId"></button>
+      </ng-template>
+    </p-dialog>
+
+    <p-dialog header="{{ editMode ? 'Modifier' : 'Nouvelle' }} facture" [(visible)]="displayDialog" [modal]="true" [style]="{width: '700px'}">
+      <div class="field-grid">
+        <div class="field">
+          <label>Client</label>
+          <select [(ngModel)]="newInvoice.customerId" class="w-full p-inputtext">
+            <option [ngValue]="null">-- Sélectionner --</option>
+            <option *ngFor="let c of customers" [ngValue]="c.id">{{ c.firstName }} {{ c.lastName }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Type</label>
+          <select [(ngModel)]="newInvoice.invoiceType" class="w-full p-inputtext">
+            <option value="standard">Standard</option>
+            <option value="proforma">Proforma</option>
+            <option value="credit_note">Avoir</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Date facture</label>
+          <input pInputText type="date" [(ngModel)]="newInvoice.invoiceDate" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Date échéance</label>
+          <input pInputText type="date" [(ngModel)]="newInvoice.dueDate" class="w-full" />
+        </div>
+        <div class="field">
+          <label>Statut paiement</label>
+          <select [(ngModel)]="newInvoice.paymentStatus" class="w-full p-inputtext">
+            <option value="unpaid">Non payée</option>
+            <option value="partial">Partiel</option>
+            <option value="paid">Payée</option>
+            <option value="overdue">En retard</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Moyen de paiement</label>
+          <select [(ngModel)]="newInvoice.paymentMethod" class="w-full p-inputtext">
+            <option value="cash">Espèces</option>
+            <option value="check">Chèque</option>
+            <option value="bank_transfer">Virement</option>
+            <option value="credit_card">Carte bancaire</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="items-section" *ngIf="newInvoice.items && newInvoice.items.length > 0">
+        <h4>Articles</h4>
+        <p-table [value]="newInvoice.items" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr><th>Article</th><th>Qté</th><th>Prix</th><th>Total</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-item>
+            <tr>
+              <td>{{ item.designation }}</td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.unitPrice | number:'1.2-2' }}</td>
+              <td>{{ item.subtotal | number:'1.2-2' }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <div class="totals-section">
+        <div class="total-row"><span>Total HT:</span><span>{{ newInvoice.totalAmountHt | number:'1.2-2' }} TND</span></div>
+        <div class="total-row"><span>Remise:</span><span>{{ newInvoice.discountAmount | number:'1.2-2' }} TND</span></div>
+        <div class="total-row"><span>Base TVA:</span><span>{{ newInvoice.taxableAmount | number:'1.2-2' }} TND</span></div>
+        <div class="total-row"><span>TVA (19%):</span><span>{{ newInvoice.tvaAmount | number:'1.2-2' }} TND</span></div>
+        <div class="total-row"><span>Timbre fiscal:</span><span>{{ newInvoice.timbreFiscal | number:'1.2-2' }} TND</span></div>
+        <div class="total-row total-final"><span>Total TTC:</span><span>{{ newInvoice.totalAmountTtc | number:'1.2-2' }} TND</span></div>
+      </div>
+
+      <div class="field" style="margin-top: 1rem;">
+        <label>Notes</label>
+        <input pInputText [(ngModel)]="newInvoice.notes" class="w-full" />
+      </div>
+
+      <ng-template pTemplate="footer">
+        <button pButton label="Annuler" class="p-button-text" (click)="displayDialog = false"></button>
+        <button pButton label="Enregistrer" (click)="saveInvoice()"></button>
+      </ng-template>
+    </p-dialog>

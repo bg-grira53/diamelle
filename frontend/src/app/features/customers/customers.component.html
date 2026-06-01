@@ -1,0 +1,50 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1>Clients</h1>
+    <button pButton label="Nouveau client" icon="pi pi-plus" (click)="openNew()"></button>
+  </div>
+  <p-card>
+    <p-table [value]="customers" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Code</th>
+          <th>Nom</th>
+          <th>Prénom</th>
+          <th>Email</th>
+          <th>Téléphone</th>
+          <th>Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-customer>
+        <tr>
+          <td>{{ customer.customerCode }}</td>
+          <td>{{ customer.lastName }}</td>
+          <td>{{ customer.firstName }}</td>
+          <td>{{ customer.email }}</td>
+          <td>{{ customer.phone }}</td>
+          <td>
+            <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="editCustomer(customer)"></button>
+            <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteCustomer(customer.id)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="6" class="text-center">Aucun client trouvé</td></tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</div>
+<p-dialog header="{{ editMode ? 'Modifier' : 'Nouveau' }} client" [(visible)]="displayDialog" [modal]="true" [style]="{width: '450px'}">
+  <div class="field-grid">
+    <div class="field"><label>Prénom</label><input pInputText [(ngModel)]="newCustomer.firstName" class="w-full" /></div>
+    <div class="field"><label>Nom</label><input pInputText [(ngModel)]="newCustomer.lastName" class="w-full" /></div>
+    <div class="field"><label>Email</label><input pInputText [(ngModel)]="newCustomer.email" class="w-full" /></div>
+    <div class="field"><label>Téléphone</label><input pInputText [(ngModel)]="newCustomer.phone" class="w-full" /></div>
+    <div class="field"><label>Adresse</label><input pInputText [(ngModel)]="newCustomer.address" class="w-full" /></div>
+    <div class="field"><label>Ville</label><input pInputText [(ngModel)]="newCustomer.city" class="w-full" /></div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayDialog = false"></button>
+    <button pButton label="Enregistrer" (click)="saveCustomer()"></button>
+  </ng-template>
+</p-dialog>

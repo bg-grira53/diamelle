@@ -1,0 +1,32 @@
+    <div class="page-container">
+      <div class="page-header">
+        <h1>Fournisseurs</h1>
+        <button pButton label="Nouveau fournisseur" icon="pi pi-plus" (click)="openNew()"></button>
+      </div>
+      <p-card>
+        <p-table [value]="suppliers" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr><th>Nom</th><th>Contact</th><th>Email</th><th>Téléphone</th><th>Actions</th></tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-s>
+            <tr><td>{{ s.name }}</td><td>{{ s.contactPerson }}</td><td>{{ s.email }}</td><td>{{ s.phone }}</td>
+              <td><button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="editSupplier(s)"></button>
+                  <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteSupplier(s.id)"></button></td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage"><tr><td colspan="5" class="text-center">Aucun fournisseur</td></tr></ng-template>
+        </p-table>
+      </p-card>
+    </div>
+    <p-dialog header="{{ editMode ? 'Modifier' : 'Nouveau' }} fournisseur" [(visible)]="displayDialog" [modal]="true" [style]="{width: '400px'}">
+      <div class="field-grid">
+        <div class="field"><label>Nom</label><input pInputText [(ngModel)]="newSupplier.name" class="w-full" /></div>
+        <div class="field"><label>Contact</label><input pInputText [(ngModel)]="newSupplier.contactPerson" class="w-full" /></div>
+        <div class="field"><label>Email</label><input pInputText [(ngModel)]="newSupplier.email" class="w-full" /></div>
+        <div class="field"><label>Téléphone</label><input pInputText [(ngModel)]="newSupplier.phone" class="w-full" /></div>
+      </div>
+      <ng-template pTemplate="footer">
+        <button pButton label="Annuler" class="p-button-text" (click)="displayDialog = false"></button>
+        <button pButton label="Enregistrer" (click)="saveSupplier()"></button>
+      </ng-template>
+    </p-dialog>

@@ -1,0 +1,8 @@
+.page-container { padding: 0; }
+.page-header { display: flex; justify-content: space-between; margin-bottom: 1.5rem; }
+.page-header h1 { margin: 0; font-size: 24px; }
+.field-grid { display: grid; gap: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.5rem; }
+.field-checkbox { display: flex; align-items: center; gap: 0.5rem; }
+.w-full { width: 100%; }
+.text-center { text-align: center; }

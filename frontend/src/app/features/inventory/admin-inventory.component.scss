@@ -1,0 +1,594 @@
+// ── Page layout ───────────────────────────────────────────────────────────
+
+.page-container {
+  padding: 0;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.75rem;
+
+  h1 {
+    margin: 0 0 0.2rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #111827;
+  }
+}
+
+.page-subtitle {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+// ── Section wrapper ───────────────────────────────────────────────────────
+
+.section {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.section-header {
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #374151;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pending-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ef4444;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.35rem;
+}
+
+// ── Stock grid ────────────────────────────────────────────────────────────
+
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.stock-skeleton {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.stock-card {
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  border: 1px solid transparent;
+
+  &--gold   { background: var(--mat-gold-grad);   border-color: var(--mat-gold-border);   }
+  &--pierre { background: var(--mat-pierre-grad); border-color: var(--mat-pierre-border); }
+  &--lot    { background: var(--mat-lot-grad);    border-color: var(--mat-lot-border);    }
+}
+
+.stock-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.stock-card__icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+
+  &.gold-icon  { background: #f59e0b; color: #fff; }
+  &.stone-icon { background: #3b82f6; color: #fff; }
+}
+
+.stock-card__meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.stock-card__label {
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-weight: 500;
+  margin-bottom: 0.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.stock-card__designation {
+  font-size: 0.78rem;
+  color: #374151;
+  margin-bottom: 0.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stock-card__value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.2;
+}
+
+.stock-unit {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: #6b7280;
+  margin-left: 0.2rem;
+}
+
+.stock-card__badge {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #059669;
+  background: #d1fae5;
+  border-radius: 999px;
+  padding: 2px 8px;
+
+  &.badge-low { color: #b45309; background: #fef3c7; }
+}
+
+.stock-card__sub {
+  display: flex;
+  gap: 1.25rem;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  margin-top: 0.5rem;
+
+  strong { color: #374151; }
+}
+
+.stone-type-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 500;
+
+  &.pill-pierre { background: #e0e7ff; color: #3730a3; }
+}
+
+.stock-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #9ca3af;
+  font-style: italic;
+  font-size: 0.85rem;
+  padding: 0.5rem 0;
+}
+
+.stone-count-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  background: #dbeafe;
+  color: #1e40af;
+  font-weight: 600;
+}
+
+// ── Stone stock detail ────────────────────────────────────────────────────
+
+.stone-stock-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.result-count {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+
+.qty-depleted { color: #dc2626; font-weight: 700; }
+
+.row-depleted td { opacity: 0.65; }
+
+.usage-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.usage-bar-track {
+  flex: 1;
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.usage-bar-fill {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 3px;
+  transition: width 0.3s;
+  max-width: 100%;
+
+  &.fill-high { background: #f59e0b; }
+}
+
+.usage-pct {
+  font-size: 0.72rem;
+  color: #6b7280;
+  white-space: nowrap;
+  min-width: 2.5rem;
+  text-align: right;
+}
+
+:host ::ng-deep {
+  .gold-bar .p-progressbar-value   { background: var(--mat-gold-icon);   }
+  .pierre-bar .p-progressbar-value { background: var(--mat-pierre-icon); }
+  .lot-bar .p-progressbar-value    { background: var(--mat-lot-icon);    }
+}
+
+// ── History toolbar ───────────────────────────────────────────────────────
+
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.hist-search {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+}
+
+.hist-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: #9ca3af;
+  pointer-events: none;
+  font-size: 0.85rem;
+  z-index: 1;
+}
+
+.hist-search-input {
+  width: 100%;
+  padding-left: 2.25rem !important;
+}
+
+.hist-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.filter-seg {
+  display: flex;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  overflow: hidden;
+
+  button {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.78rem;
+    background: #fff;
+    border: none;
+    cursor: pointer;
+    color: #374151;
+    transition: background 0.12s;
+    white-space: nowrap;
+
+    & + button { border-left: 1px solid #e5e7eb; }
+
+    &:hover { background: #f3f4f6; }
+    &.active { background: #1d4ed8; color: #fff; }
+  }
+}
+
+// ── Table helpers ─────────────────────────────────────────────────────────
+
+.skeleton-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.empty-cell {
+  text-align: center;
+  padding: 2rem;
+  color: #9ca3af;
+}
+
+.row-retrieval td {
+  background: #fffbeb;
+}
+
+.op-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+
+  &--attr { background: #dcfce7; color: #16a34a; }
+  &--recv { background: #fff3cd; color: #d97706; }
+}
+
+.qty-attr { color: #16a34a; }
+.qty-recv { color: #d97706; }
+
+// ── Dialog body ───────────────────────────────────────────────────────────
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 0.25rem 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #374151;
+  }
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  &.danger { color: #dc2626; }
+
+  i { font-size: 0.75rem; }
+}
+
+// ── Type toggle ───────────────────────────────────────────────────────────
+
+.type-toggle {
+  display: flex;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.type-btn {
+  flex: 1;
+  padding: 0.6rem 1rem;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+  color: #374151;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: background 0.12s, color 0.12s;
+
+  & + .type-btn { border-left: 1px solid #e5e7eb; }
+
+  &:hover { background: #f9fafb; }
+
+  &--active {
+    background: #1d4ed8;
+    color: #fff;
+  }
+}
+
+// ── Readonly value ────────────────────────────────────────────────────────
+
+.readonly-value {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.55rem 0.85rem;
+  font-weight: 700;
+  color: #374151;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  &.retrieve { background: #fff7ed; border-color: #fed7aa; }
+}
+
+.readonly-note {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #9ca3af;
+}
+
+// ── Stone picker trigger ──────────────────────────────────────────────────
+
+.stone-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 2px dashed #d1d5db;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #9ca3af;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover { border-color: #3b82f6; background: #eff6ff; color: #3b82f6; }
+}
+
+.picker-count {
+  margin-left: auto;
+  font-size: 0.78rem;
+}
+
+// ── Selected stone card ───────────────────────────────────────────────────
+
+.stone-selected-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  background: #f0f9ff;
+  flex-wrap: wrap;
+
+  &.retrieve-card { border-color: #fed7aa; background: #fff7ed; }
+}
+
+.stone-selected-info { flex: 1; min-width: 120px; }
+
+.stone-code { font-weight: 700; font-size: 0.9rem; color: #1e3a5f; }
+.stone-name { font-size: 0.82rem; color: #374151; }
+
+.stone-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+  flex-wrap: wrap;
+}
+
+.stone-palier {
+  font-size: 0.72rem;
+  color: #0369a1;
+  background: #e0f2fe;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.stone-stats { display: flex; gap: 1rem; flex-shrink: 0; }
+
+.stone-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.stat-label { font-size: 0.68rem; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-val {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: #374151;
+  &.assigned  { color: #d97706; }
+  &.remaining { color: #16a34a; }
+}
+
+.stone-card-actions { display: flex; gap: 0.25rem; flex-shrink: 0; }
+
+// ── Stone picker dialog ───────────────────────────────────────────────────
+
+.picker-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.picker-search {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+}
+
+.picker-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: #9ca3af;
+  pointer-events: none;
+  font-size: 0.85rem;
+  z-index: 1;
+}
+
+.picker-search-input {
+  width: 100%;
+  padding-left: 2.25rem !important;
+}
+
+.picker-type-filter {
+  display: flex;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  overflow: hidden;
+
+  button {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+    background: #fff;
+    border: none;
+    cursor: pointer;
+    color: #374151;
+    transition: background 0.12s;
+    white-space: nowrap;
+
+    & + button { border-left: 1px solid #e5e7eb; }
+
+    &:hover { background: #f3f4f6; }
+    &.active { background: #1d4ed8; color: #fff; }
+  }
+}
+
+// palier-chip is now .mat-chip.mat-chip--lot from global styles
+
+:host ::ng-deep .picker-table .picker-row {
+  cursor: pointer;
+  &:hover td { background: #eff6ff !important; }
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────
+
+.w-full { width: 100%; }
+.text-center { text-align: center; }

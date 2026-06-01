@@ -1,0 +1,56 @@
+.page-container { padding: 0; }
+.page-header { display: flex; justify-content: space-between; margin-bottom: 1.5rem; }
+.page-header h1 { margin: 0; font-size: 24px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.5rem; }
+.w-full { width: 100%; }
+.text-center { text-align: center; }
+.items-section { margin-top: 1.5rem; }
+.items-section h4 { margin: 0 0 0.75rem 0; }
+.totals-section { margin-top: 1rem; padding: 1rem; background: #f5f5f5; border-radius: 4px; }
+.total-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+.total-final { font-weight: bold; font-size: 1.1rem; border-top: 1px solid #ddd; padding-top: 0.5rem; }
+
+.article-search-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.article-search-input {
+  flex: 1;
+}
+.search-results {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.search-result-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:not(:last-child) { border-bottom: 1px solid #f3f4f6; }
+  &:hover:not(.already-added) { background: #eff6ff; }
+  &.already-added { background: #f9fafb; cursor: default; opacity: 0.6; }
+  .res-code { font-weight: 600; font-size: 0.85rem; color: #2563eb; min-width: 110px; }
+  .res-name { flex: 1; font-size: 0.9rem; }
+  .res-price { font-size: 0.9rem; color: #374151; min-width: 90px; text-align: right; }
+}
+.search-no-result {
+  padding: 0.5rem 0.25rem;
+  font-size: 0.85rem;
+  color: #9ca3af;
+  margin-top: 0.25rem;
+}
+// Product form (used inside the new-product dialog)
+.product-form {
+  .form-section { margin-bottom: 1.25rem; h3 { margin: 0 0 0.75rem 0; font-size: 0.95rem; color: #374151; } }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem; }
+  .form-field { display: flex; flex-direction: column; gap: 0.35rem; label { font-size: 0.85rem; font-weight: 500; } }
+  .form-field.full-width { grid-column: 1 / -1; }
+  .error { color: #dc2626; font-size: 0.78rem; }
+}

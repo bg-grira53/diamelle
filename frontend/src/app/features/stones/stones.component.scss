@@ -1,0 +1,189 @@
+.page-container {
+  padding: 0;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  color: #333;
+}
+
+// ── Toolbar & filters ──────────────────────────────────────────────────────
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: #9ca3af;
+  pointer-events: none;
+  z-index: 1;
+  font-size: 0.9rem;
+}
+
+.search-input {
+  width: 100%;
+  padding-left: 2.25rem !important;
+}
+
+.filter-panel {
+  background: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.filter-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 180px;
+  flex: 1;
+
+  label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #555;
+  }
+}
+
+.filter-check {
+  flex-direction: row;
+  align-items: center;
+  min-width: auto;
+  flex: 0;
+  white-space: nowrap;
+  gap: 0.5rem;
+  padding-bottom: 0.1rem;
+}
+
+// ── Table cells ────────────────────────────────────────────────────────────
+
+.num-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions-cell {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.remaining-zero {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.row-depleted td {
+  opacity: 0.7;
+}
+
+.couleur-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #1e293b;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.text-muted {
+  color: #aaa;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.stone-form {
+  .form-section {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e0e0e0;
+    
+    &:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    
+    h3 {
+      margin: 0 0 1rem 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #333;
+    }
+  }
+  
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+  
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    
+    label {
+      font-weight: 500;
+      color: #333;
+      font-size: 0.875rem;
+    }
+  }
+}
+
+:host ::ng-deep {
+  .p-inputnumber,
+  .p-dropdown,
+  .autocomplete-container {
+    width: 100%;
+  }
+  
+  .p-dialog-content {
+    padding: 1.5rem;
+  }
+}

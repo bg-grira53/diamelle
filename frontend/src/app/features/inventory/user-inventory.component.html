@@ -1,0 +1,193 @@
+    <div class="page-container">
+      <div class="page-header">
+        <h1>Mon Inventaire</h1>
+        <button pButton label="Demander" icon="pi pi-plus" (click)="openRequest()" *ngIf="!isAdmin || !selectedUserId"></button>
+      </div>
+
+      <div class="user-selector" style="margin-bottom: 1rem; display: flex; align-items: center; gap: 1rem;" *ngIf="isAdmin">
+        <label>Utilisateur:</label>
+        <select [(ngModel)]="selectedUserId" (change)="onUserChange()" class="p-inputtext" style="width: 200px;">
+          <option [ngValue]="null">Tous les utilisateurs</option>
+          <option *ngFor="let u of craftsmen" [ngValue]="u.id">{{ u.firstName }} {{ u.lastName }}</option>
+        </select>
+      </div>
+
+      <!-- Admin with no user selected: show overall admin stock -->
+      <div class="inventory-summary" *ngIf="isAdmin && !selectedUserId && adminStock">
+        <p-card class="summary-card">
+          <div class="summary-content">
+            <i class="pi pi-circle-fill gold-icon"></i>
+            <div>
+              <div class="summary-label">Or disponible (18K)</div>
+              <div class="summary-value">{{ adminStock.gold.available | number:'1.2-2' }} g</div>
+              <small style="color: #9ca3af;">Stock: {{ adminStock.gold.totalMaterials | number:'1.2-2' }}g &nbsp;|&nbsp; Attribué: {{ adminStock.gold.netAssigned | number:'1.2-2' }}g</small>
+            </div>
+          </div>
+        </p-card>
+        <p-card class="summary-card" *ngFor="let s of adminStock.stones">
+          <div class="summary-content">
+            <i class="pi pi-star-fill stone-icon"></i>
+            <div>
+              <div class="summary-label">{{ s.designation }}<span *ngIf="s.stoneType === 'lot'"> — Palier {{ s.palier }}</span></div>
+              <div class="summary-value">{{ s.available | number:'1.2-2' }} ct</div>
+              <small style="color: #9ca3af;">Stock: {{ s.totalCarats | number:'1.2-2' }}ct &nbsp;|&nbsp; Attribué: {{ s.netAssigned | number:'1.2-2' }}ct</small>
+            </div>
+          </div>
+        </p-card>
+        <p-card class="summary-card" *ngIf="adminStock.stones.length === 0">
+          <div class="summary-content">
+            <i class="pi pi-star stone-icon"></i>
+            <div>
+              <div class="summary-label">Pierres disponibles</div>
+              <div class="summary-value">0 ct</div>
+            </div>
+          </div>
+        </p-card>
+      </div>
+
+      <!-- Worker view OR admin viewing a specific user -->
+      <div class="inventory-summary" *ngIf="(!isAdmin || selectedUserId) && showStones && !isPolisher">
+        <p-card class="summary-card" *ngIf="showGold">
+          <div class="summary-content">
+            <i class="pi pi-circle-fill gold-icon"></i>
+            <div>
+              <div class="summary-label">Or (Restant)</div>
+              <div class="summary-value">{{ remainingGold | number:'1.2-2' }} g</div>
+            </div>
+          </div>
+        </p-card>
+        <p-card class="summary-card" *ngIf="showStones">
+          <div class="summary-content">
+            <i class="pi pi-star-fill stone-icon"></i>
+            <div>
+              <div class="summary-label">Pierres (entières) - Restant</div>
+              <div class="summary-value">{{ remainingPierres | number:'1.2-2' }} ct</div>
+            </div>
+          </div>
+        </p-card>
+        <p-card class="summary-card" *ngIf="showStones">
+          <div class="summary-content">
+            <i class="pi pi-star stone-icon"></i>
+            <div>
+              <div class="summary-label">Lots - Restant</div>
+              <div class="summary-value">{{ remainingLots | number:'1.2-2' }} ct</div>
+            </div>
+          </div>
+        </p-card>
+      </div>
+
+      <div style="margin-top: 1rem;" *ngIf="(!isAdmin || selectedUserId) && showStones && !isPolisher">
+        <p-card header="Détail de l'inventaire">
+          <p-table 
+            [value]="getInventoryForDisplay()" 
+            [paginator]="true" 
+            [rows]="rows" 
+            [totalRecords]="totalRecords"
+            [lazy]="true"
+            (onLazyLoad)="loadData($event)"
+            [rowsPerPageOptions]="[5,10,20,50]"
+            styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr>
+                <th *ngIf="showGold && showStones">Article</th>
+                <th *ngIf="showGold && !showStones">Or</th>
+                <th *ngIf="!showGold && showStones">Pierre</th>
+                <th>Quantité</th><th>Utilisé</th><th>Récupéré</th><th>Restant</th><th>Date d'attribution</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-inv>
+              <tr>
+                <td *ngIf="showGold && showStones">
+                  <span *ngIf="inv.type === 'gold'">{{ inv.isGrouped ? '18K' : '-' }}</span>
+                  <span *ngIf="inv.type === 'stone'">{{ inv.stone?.code || (inv.stoneType === 'lot' ? 'Lot' : '-') }}</span>
+                </td>
+                <td *ngIf="showGold && !showStones">{{ inv.isGrouped ? '18K' : '-' }}</td>
+                <td *ngIf="!showGold && showStones">{{ inv.stone?.code || (inv.stoneType === 'lot' ? 'Lot' : '-') }}</td>
+                <td>{{ getOriginalQuantity(inv) | number:'1.2-2' }} {{ inv.type === 'gold' ? 'g' : 'ct' }}</td>
+                <td>{{ getUsed(inv) | number:'1.2-2' }} {{ inv.type === 'gold' ? 'g' : 'ct' }}</td>
+                <td>{{ getRetrieved(inv) | number:'1.2-2' }} {{ inv.type === 'gold' ? 'g' : 'ct' }}</td>
+                <td [style.color]="getLeft(inv) < 0 ? 'red' : ''">{{ getLeft(inv) | number:'1.2-2' }} {{ inv.type === 'gold' ? 'g' : 'ct' }}</td>
+                <td>{{ inv.isGrouped ? '-' : (inv.assignedAt | date:'dd/MM/yyyy HH:mm') }}</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage"><tr><td colspan="6" class="text-center">Aucun élément dans l'inventaire</td></tr></ng-template>
+          </p-table>
+        </p-card>
+      </div>
+
+      <div style="margin-top: 1rem;" *ngIf="(!isAdmin || selectedUserId) && showStones && !isPolisher">
+        <p-card header="Historique des demandes">
+          <p-table [value]="myRequests" [paginator]="true" [rows]="5" styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr><th>Type</th><th>Quantité</th><th>Statut</th><th>Date</th><th>Réponse</th></tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-req>
+              <tr>
+                <td>{{ req.type === 'gold' ? 'Or' : 'Pierre' }}</td>
+                <td>{{ req.quantity }} {{ req.type === 'gold' ? 'g' : 'ct' }}</td>
+                <td>
+                  <span [class]="'status-badge ' + req.status">
+                    {{ req.status === 'pending' ? 'En attente' : (req.status === 'approved' ? 'Approuvé' : 'Rejeté') }}
+                  </span>
+                </td>
+                <td>{{ req.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ req.rejectionReason || '-' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage"><tr><td colspan="5" class="text-center">Aucune demande</td></tr></ng-template>
+          </p-table>
+        </p-card>
+      </div>
+    </div>
+
+    <p-dialog header="Demander de l'inventaire" [(visible)]="displayDialog" [modal]="true" [style]="{width: '400px'}">
+      <div class="field-grid">
+        <div class="field">
+          <label>Type</label>
+          <select [(ngModel)]="newRequest.type" class="w-full p-inputtext" (change)="onTypeChange()">
+            <option value="gold">Or (grammes)</option>
+            <option value="stone">Pierre (carats)</option>
+          </select>
+        </div>
+        <div class="field" *ngIf="newRequest.type === 'stone'">
+          <label>Type de pierre</label>
+          <select [(ngModel)]="newRequest.stoneType" class="w-full p-inputtext" (change)="onStoneTypeChange()">
+            <option value="lot">Lot</option>
+            <option value="pierre">Pierre</option>
+          </select>
+        </div>
+        <div class="field" *ngIf="newRequest.type === 'stone' && newRequest.stoneType === 'lot'">
+          <label>Palier</label>
+          <select [(ngModel)]="newRequest.palier" class="w-full p-inputtext">
+            <option [value]="4">0.003 - 0.005</option>
+            <option [value]="5">0.005 - 0.015</option>
+            <option [value]="6">0.02 - 0.04</option>
+            <option [value]="7">0.05 - 0.07</option>
+            <option [value]="8">0.08 - 0.12</option>
+            <option [value]="9">0.13 - 0.17</option>
+            <option [value]="10">0.18 - 0.2</option>
+            <option [value]="11">0.2 - 0.24</option>
+            <option [value]="12">0.25 - 0.29</option>
+            <option [value]="13">0.3 - 0.35</option>
+            <option [value]="14">0.36 - 0.39</option>
+            <option [value]="15">0.4 - 0.44</option>
+            <option [value]="16">0.45 - 0.49</option>
+            <option [value]="17">0.5 - 0.59</option>
+            <option [value]="18">0.6 - 0.69</option>
+            <option [value]="19">0.7 - 0.79</option>
+            <option [value]="20">0.8 - 0.89</option>
+            <option [value]="21">0.9 - 0.99</option>
+            <option [value]="22">1 - 1.49</option>
+            <option [value]="23">0.005 - 0.15</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>{{ newRequest.type === 'gold' ? 'Quantité (g)' : 'Quantité (ct)' }}</label>
+          <input pInputText type="number" [(ngModel)]="newRequest.quantity" class="w-full" />
+        </div>
+      </div>
+      <ng-template pTemplate="footer">
+        <button pButton label="Annuler" class="p-button-text" (click)="displayDialog = false"></button>
+        <button pButton label="Envoyer la demande" (click)="sendRequest()"></button>
+      </ng-template>
+    </p-dialog>

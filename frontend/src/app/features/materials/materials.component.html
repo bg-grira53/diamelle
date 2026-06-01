@@ -1,0 +1,78 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1>Matériaux</h1>
+    <button pButton label="Nouveau matériau" icon="pi pi-plus" (click)="openNew()"></button>
+  </div>
+
+  <p-card>
+    <p-table [value]="materials" [paginator]="true" [rows]="10" styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Type</th>
+          <th>Pureté</th>
+          <th>Couleur</th>
+          <th>Quantité (g)</th>
+          <th>Prix/g (TND)</th>
+          <th>Valeur totale</th>
+          <th>Actions</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-material>
+        <tr>
+          <td>{{ getMaterialTypeLabel(material.materialType) }}</td>
+          <td>{{ material.purity }}</td>
+          <td>{{ getColorLabel(material.color) }}</td>
+          <td>{{ material.quantityGrams | number:'1.3-3' }}</td>
+          <td>{{ material.costPerGram | number:'1.3-3' }}</td>
+          <td>{{ (material.quantityGrams * material.costPerGram) | number:'1.2-2' }} TND</td>
+          <td>
+            <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="editMaterial(material)"></button>
+            <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteMaterial(material.id)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7" class="text-center">Aucun matériau trouvé</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</div>
+
+<p-dialog header="{{ editMode ? 'Modifier' : 'Nouveau' }} matériau" [(visible)]="displayDialog" [modal]="true" [style]="{width: '450px'}">
+  <div class="field-grid">
+    <div class="field">
+      <label>Type</label>
+      <select [(ngModel)]="newMaterial.materialType" class="w-full p-inputtext">
+        <option value="gold">Or</option>
+        <option value="silver">Argent</option>
+        <option value="platinum">Platine</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Pureté</label>
+      <input pInputText [(ngModel)]="newMaterial.purity" class="w-full" />
+    </div>
+    <div class="field">
+      <label>Couleur</label>
+      <select [(ngModel)]="newMaterial.color" class="w-full p-inputtext">
+        <option value="yellow">Jaune</option>
+        <option value="white">Blanc</option>
+        <option value="rose">Rose</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Quantité (g)</label>
+      <input pInputText type="number" [(ngModel)]="newMaterial.quantityGrams" class="w-full" />
+    </div>
+    <div class="field">
+      <label>Prix par gramme</label>
+      <input pInputText type="number" [(ngModel)]="newMaterial.costPerGram" class="w-full" />
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="p-button-text" (click)="displayDialog = false"></button>
+    <button pButton label="Enregistrer" (click)="saveMaterial()"></button>
+  </ng-template>
+</p-dialog>
